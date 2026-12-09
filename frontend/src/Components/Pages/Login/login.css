@@ -1,0 +1,191 @@
+.lg-root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--section-main-section);
+}
+
+/* ---------- Left: brand panel ---------- */
+.lg-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 48px;
+  overflow: hidden;
+  background: var(--brand-800);
+  color: #ffffff;
+}
+
+.lg-brand::after {
+  content: "";
+  position: absolute;
+  right: -120px;
+  bottom: -120px;
+  /* content-box: the ring is 360px inside its 56px border (Bootstrap sets
+     border-box on pseudo-elements, which would shrink it) */
+  box-sizing: content-box;
+  width: 360px;
+  height: 360px;
+  border: 56px solid rgba(255, 255, 255, 0.05);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.lg-brand-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.lg-logo {
+  display: block;
+  width: 170px;
+  height: auto;
+}
+
+.lg-brand-sub {
+  color: var(--brand-200);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.lg-brand-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lg-brand h2 {
+  max-width: 22ch;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lg-brand p {
+  max-width: 46ch;
+  color: var(--brand-150);
+}
+
+.lg-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 440px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg-steps li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  align-items: start;
+  color: var(--brand-100);
+  font-size: 13.5px;
+}
+
+.lg-steps b {
+  display: block;
+  color: #ffffff;
+}
+
+.lg-step-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.lg-brand-foot {
+  color: var(--brand-200);
+  font-size: 12px;
+}
+
+/* ---------- Right: sign-in card ---------- */
+.lg-main {
+  display: grid;
+  place-items: center;
+  padding: 40px 16px;
+}
+
+.lg-card-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(440px, 100%);
+}
+
+.lg-card-body {
+  gap: 18px;
+  padding: 28px;
+}
+
+.lg-title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lg-title p {
+  color: var(--text-secondary);
+}
+
+.lg-submit {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.lg-copyright {
+  text-align: center;
+}
+
+.lg-help {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.lg-demo-note {
+  padding: 10px 12px;
+  border: 1px dashed var(--input-border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+}
+
+.lg-demo-note code {
+  color: var(--heading);
+  font-size: 12.5px;
+}
+
+@media (max-width: 860px) {
+  .lg-root {
+    grid-template-columns: 1fr;
+  }
+
+  .lg-brand {
+    gap: 18px;
+    padding: 28px 16px;
+  }
+
+  .lg-brand h2 {
+    font-size: 21px;
+  }
+
+  .lg-steps,
+  .lg-brand-foot {
+    display: none;
+  }
+}

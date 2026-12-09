@@ -1,0 +1,149 @@
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--topbar-height);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--topbar-background);
+  backdrop-filter: saturate(1.2) blur(6px);
+}
+
+/* ---------- Breadcrumbs ---------- */
+.topbar-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-tertiary);
+  font-size: 13px;
+}
+
+.topbar-crumbs b {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* ---------- Notifications ---------- */
+.topbar-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--accent-orange);
+  color: var(--brand-900);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.topbar-notif-head {
+  display: flex;
+  align-items: center;
+  padding: 6px 8px 10px;
+}
+
+.topbar-notif-head h4 {
+  flex: 1;
+}
+
+.topbar-notif-item {
+  align-items: flex-start;
+}
+
+.topbar-notif-icon {
+  padding: 6px;
+}
+
+.topbar-notif-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.topbar-notif-text b {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.topbar-notif-time {
+  font-size: 11.5px;
+}
+
+/* ---------- Account ---------- */
+.topbar-profile-btn {
+  padding: 6px 10px;
+}
+
+.topbar-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-info);
+  color: var(--text-info);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.topbar-profile-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.topbar-profile-name {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.topbar-profile-role {
+  font-size: 11.5px;
+}
+
+.topbar-account {
+  padding: 8px 10px 10px;
+}
+
+.topbar-account b {
+  color: var(--heading);
+}
+
+.topbar-account-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+  .topbar-crumbs > span,
+  .topbar-crumbs > svg {
+    display: none;
+  }
+
+  .topbar-crumbs > b {
+    font-size: 14px;
+  }
+
+  .topbar-profile-role {
+    display: none;
+  }
+}

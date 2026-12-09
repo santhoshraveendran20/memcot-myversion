@@ -1,0 +1,302 @@
+/* =========================================================================
+   Users & access (prefix ua-). Shared pieces (cards, table, buttons) come
+   from index.css.
+   ========================================================================= */
+
+.ua-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ua-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ---------- Tabs (reactstrap Nav) ---------- */
+.ua-tabs {
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+
+.ua-tabs .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ua-tabs .nav-link:hover {
+  color: var(--heading);
+}
+
+.ua-tabs .nav-link.active {
+  border-bottom-color: var(--brand-800);
+  color: var(--heading);
+}
+
+/* ---------- Users tab ---------- */
+.ua-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.ua-toolbar .mc-field {
+  flex: 1 1 170px;
+  max-width: 260px;
+}
+
+.ua-toolbar .ua-search-field {
+  flex: 2 1 220px;
+  max-width: none;
+}
+
+.ua-search {
+  position: relative;
+}
+
+.ua-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--text-tertiary);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.ua-search .mc-input {
+  padding-left: 36px;
+}
+
+.ua-linkbtn {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ua-linkbtn:hover {
+  color: var(--heading);
+}
+
+.ua-users-table {
+  min-width: 980px;
+}
+
+.ua-col-id {
+  width: 10%;
+}
+
+.ua-col-name {
+  width: 15.5%;
+}
+
+.ua-col-email {
+  width: 21.8%;
+}
+
+.ua-col-role {
+  width: 14.5%;
+}
+
+.ua-col-status {
+  width: 13.6%;
+}
+
+.ua-col-last {
+  width: 17.3%;
+}
+
+.ua-col-actions {
+  width: 7.3%;
+}
+
+/* ---------- Roles & permissions tab ---------- */
+.ua-split {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.ua-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+.ua-role-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ua-role-item:hover {
+  border-color: var(--brand-400);
+}
+
+.ua-role-item[aria-current="true"] {
+  border-color: var(--brand-800);
+  background: var(--brand-50);
+}
+
+.ua-role-name {
+  color: var(--heading);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ua-role-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.ua-retry {
+  align-self: flex-start;
+}
+
+/* permission grid */
+.ua-perm {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.ua-perm th,
+.ua-perm td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.ua-perm th:first-child,
+.ua-perm td:first-child {
+  text-align: left;
+}
+
+.ua-perm thead th {
+  background: var(--brand-50);
+  color: var(--heading);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ua-perm tbody th {
+  color: var(--heading);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ua-perm tbody tr:last-child th,
+.ua-perm tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* browser-default margin (Bootstrap removes it), keeps the design's row height */
+.ua-perm input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 3px 3px 4px;
+  accent-color: var(--brand-800);
+}
+
+.ua-area-note {
+  margin-left: 6px;
+}
+
+.ua-legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.ua-legend-row {
+  display: contents;
+}
+
+.ua-legend dt {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+
+.ua-legend dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* unsaved-changes bar under both cards */
+.ua-savebar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1 / -1;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--brand-800);
+  box-shadow: var(--shadow-2);
+  color: #ffffff;
+  animation: mc-page-in 0.2s ease both;
+}
+
+.ua-savebar-text {
+  flex: 1;
+}
+
+.ua-savebar-discard {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #ffffff;
+}
+
+.ua-savebar-discard:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ua-savebar-save {
+  background: #ffffff;
+  color: var(--brand-800);
+}
+
+@media (max-width: 991px) {
+  .ua-split {
+    grid-template-columns: 1fr;
+  }
+}

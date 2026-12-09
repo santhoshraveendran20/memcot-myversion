@@ -1,0 +1,1488 @@
+/* Ad hoc validation and Validation history. Prefix: vr- */
+
+.vr-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vr-spin {
+  animation: vr-spin 0.9s linear infinite;
+}
+
+@keyframes vr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vr-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.vr-lead {
+  max-width: 78ch;
+  color: var(--text-secondary);
+}
+
+.vr-cell-note {
+  display: block;
+  white-space: normal;
+}
+
+.vr-name {
+  display: block;
+  color: var(--heading);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Stepper ---------- */
+.vr-stepper-card {
+  padding: 16px 20px;
+}
+
+.vr-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.vr-stepper li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.vr-stepper li + li::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: calc(50% + 20px);
+  left: calc(-50% + 20px);
+  height: 2px;
+  background: var(--border);
+}
+
+.vr-stepper li.done + li::before,
+.vr-stepper li.done + li.current::before {
+  background: var(--brand-500);
+}
+
+.vr-dotnum {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
+  font-weight: 700;
+}
+
+.vr-stepper li.current {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-stepper li.current .vr-dotnum {
+  border-color: var(--brand-600);
+  background: var(--brand-600);
+  color: #ffffff;
+}
+
+.vr-stepper li.done {
+  color: var(--text-secondary);
+}
+
+.vr-stepper li.done .vr-dotnum {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+  color: var(--brand-600);
+}
+
+/* ---------- Batch bar and resume banner ---------- */
+.vr-batchbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 14px 20px;
+}
+
+.vr-kv {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vr-kv b {
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.vr-batchbar-end {
+  margin-left: auto;
+}
+
+.vr-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--border-info);
+  border-radius: var(--radius-lg);
+  background: var(--bg-info);
+}
+
+.vr-resume-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-info);
+}
+
+.vr-resume-text {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vr-resume-text b {
+  color: var(--heading);
+}
+
+.vr-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Card footer ---------- */
+.vr-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+.vr-foot-start {
+  margin-right: auto;
+}
+
+/* ---------- Upload ---------- */
+.vr-upload {
+  max-width: 860px;
+}
+
+.vr-gpo-field {
+  max-width: 360px;
+}
+
+.vr-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 2px dashed var(--brand-300);
+  border-radius: var(--radius-lg);
+  background: var(--brand-50);
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vr-drop.is-over {
+  border-color: var(--brand-600);
+  background: var(--brand-100);
+}
+
+.vr-drop b {
+  color: var(--heading);
+}
+
+.vr-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--brand-600);
+}
+
+.vr-filecard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-success);
+  border-radius: var(--radius);
+  background: var(--bg-success);
+}
+
+.vr-filecard-icon {
+  color: var(--text-success);
+}
+
+.vr-filecard-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vr-filecard-text b {
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Map columns ---------- */
+.vr-map-table th[scope="row"] {
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--heading);
+  font-weight: 500;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vr-map-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.vr-map-table .mc-input {
+  height: 34px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.vr-sample {
+  color: var(--text-secondary);
+}
+
+.vr-col-status {
+  width: 140px;
+}
+
+/* ---------- Run ---------- */
+.vr-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.vr-kpis .mc-kpi {
+  box-shadow: none;
+}
+
+.vr-kpi--ok .mc-kpi-value {
+  color: var(--text-success);
+}
+
+.vr-kpi--warn .mc-kpi-value {
+  color: var(--text-warning);
+}
+
+.vr-kpi--err .mc-kpi-value {
+  color: var(--text-danger);
+}
+
+.vr-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+}
+
+.vr-progress-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--heading);
+}
+
+.vr-progress {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--brand-100);
+}
+
+.vr-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-600);
+  transition: width 0.4s ease;
+}
+
+.vr-details summary {
+  margin-bottom: 10px;
+  color: var(--link-color);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vr-col-no {
+  width: 64px;
+}
+
+/* ---------- Review ---------- */
+.vr-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vr-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vr-filter-label {
+  min-width: 108px;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.vr-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vr-filter:hover {
+  background: var(--bg-hover);
+}
+
+.vr-filter.is-on {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-filter-count {
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-neutral);
+}
+
+.vr-dot--ok {
+  background: var(--text-success);
+}
+
+.vr-dot--warn {
+  background: var(--accent-orange);
+}
+
+.vr-dot--err {
+  background: var(--text-danger);
+}
+
+.vr-dot--info {
+  background: var(--accent-teal);
+}
+
+.vr-dot--neutral {
+  background: var(--text-neutral);
+}
+
+.vr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.vr-toolbar .mc-field {
+  flex: 1 1 180px;
+  max-width: 260px;
+}
+
+.vr-toolbar .vr-search-field {
+  flex: 2 1 240px;
+  max-width: none;
+}
+
+.vr-search {
+  position: relative;
+}
+
+.vr-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--text-tertiary);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.vr-search .mc-input {
+  padding-left: 36px;
+}
+
+.vr-results {
+  min-width: 1080px;
+}
+
+.vr-results .vr-col-name {
+  width: 22%;
+}
+
+.vr-results .vr-col-id {
+  width: 112px;
+  overflow-wrap: anywhere;
+}
+
+.vr-results .mc-chip {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.vr-results .vr-col-found {
+  width: 19%;
+}
+
+.vr-results .vr-col-out {
+  width: 15%;
+}
+
+.vr-results .vr-col-cot {
+  width: 17%;
+}
+
+.vr-results .vr-col-go {
+  width: 40px;
+  color: var(--text-tertiary);
+}
+
+.vr-results tbody tr.is-flagged td:first-child {
+  box-shadow: inset 4px 0 0 var(--accent-orange);
+}
+
+.vr-results tbody tr.is-open td {
+  background: var(--brand-50);
+}
+
+.vr-results tbody tr:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.vr-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.vr-src {
+  display: inline-flex;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.vr-src b {
+  color: var(--heading);
+}
+
+.vr-cot-value {
+  display: block;
+  margin-top: 4px;
+  color: var(--heading);
+}
+
+.vr-clear {
+  align-self: flex-end;
+}
+
+/* ---------- Row panel ---------- */
+.vr-panel {
+  position: fixed;
+  top: var(--topbar-height);
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100vw);
+  border-left: 1px solid var(--border);
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-2);
+  animation: vr-panel-in 0.2s ease both;
+}
+
+@keyframes vr-panel-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.vr-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 16px 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.vr-panel-titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vr-panel-titles h2 {
+  overflow-wrap: anywhere;
+}
+
+.vr-panel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vr-panel-actions {
+  display: flex;
+  gap: 2px;
+}
+
+.vr-panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  overflow-y: auto;
+  padding: 18px 20px 28px;
+}
+
+.vr-panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vr-compare th[scope="row"] {
+  width: 110px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-tertiary);
+  font-weight: 500;
+  text-align: left;
+}
+
+.vr-compare tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.vr-compare td.vr-diff {
+  background: var(--bg-warning) !important;
+  color: var(--text-warning);
+  font-weight: 600;
+}
+
+.vr-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+}
+
+.vr-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--heading);
+}
+
+.vr-step-head .mc-caption {
+  flex-basis: 100%;
+}
+
+.vr-branches,
+.vr-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-branches > li {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+}
+
+.vr-branches > li.is-chosen {
+  border: 1px solid var(--border-success);
+  background: var(--bg-success);
+}
+
+.vr-branch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.vr-branches > li.is-chosen .vr-branch-head {
+  color: var(--text-success);
+}
+
+.vr-branch-head .mc-caption {
+  font-weight: 400;
+}
+
+.vr-conds {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-conds li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+}
+
+.vr-conds li svg {
+  margin-top: 2px;
+}
+
+.vr-conds li.is-ok svg {
+  color: var(--text-success);
+}
+
+.vr-conds li.is-no svg {
+  color: var(--text-danger);
+}
+
+.vr-cond-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+}
+
+.vr-cond-values {
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.vr-empty {
+  color: var(--text-tertiary);
+}
+
+.vr-score {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.vr-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-cot-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--text-secondary);
+}
+
+.vr-cot-sum b {
+  color: var(--heading);
+}
+
+/* ---------- Validation history ---------- */
+.vr-batches {
+  min-width: 1100px;
+}
+
+.vr-batches .vr-col-file .vr-name {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.vr-batches thead th {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.vr-batches .vr-col-batch {
+  width: 64px;
+}
+
+.vr-batches .vr-col-gpo {
+  width: 110px;
+}
+
+.vr-batches .vr-col-type {
+  width: 94px;
+}
+
+.vr-batches .vr-col-user {
+  width: 150px;
+}
+
+.vr-batches .vr-col-when {
+  width: 124px;
+  white-space: pre-line;
+}
+
+.vr-batches .vr-col-num {
+  width: 92px;
+}
+
+.vr-batches .vr-col-status {
+  width: 140px;
+}
+
+.vr-batches .vr-col-act {
+  width: 56px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.vr-icon-btn {
+  min-width: 36px;
+  padding: 0 8px;
+}
+
+.vr-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.vr-history-filters .vr-date-field {
+  flex: 0 1 170px;
+}
+
+/* ---------- Export (Review step and batch Data tab) ---------- */
+.vr-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.vr-shown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Batch page ---------- */
+.vr-tabs {
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+
+.vr-tabs .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vr-tabs .nav-link:hover {
+  color: var(--heading);
+}
+
+.vr-tabs .nav-link.active {
+  border-bottom-color: var(--brand-800);
+  color: var(--heading);
+}
+
+.vr-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.vr-summary-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vr-breakdown h3 {
+  margin: 0 0 8px;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vr-breakdown ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-breakdown li {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(60px, 1fr) 70px 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.vr-breakdown li .mc-chip {
+  justify-self: start;
+}
+
+.vr-breakdown li b {
+  color: var(--heading);
+  text-align: right;
+}
+
+.vr-breakdown-pct {
+  text-align: right;
+}
+
+.vr-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--border);
+}
+
+.vr-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.vr-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+.vr-details div {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.vr-details dt {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.vr-details dd {
+  margin: 0;
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.vr-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vr-batch-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.vr-chip-sm {
+  font-size: 12px;
+}
+
+/* ---------- History list: filter row and date range ---------- */
+.vr-batches .vr-filter-row td {
+  padding-top: 6px;
+  padding-bottom: 8px;
+  background: var(--bg-primary);
+  vertical-align: top;
+}
+
+.vr-colfilter.mc-input {
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.vr-cell-state {
+  padding: 24px 16px;
+  white-space: normal;
+}
+
+.vr-drf {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.vr-drf-btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vr-drf-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vr-drf-btn.is-on {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-drf-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.vr-drf-x:hover {
+  background: var(--bg-hover);
+  color: var(--heading);
+}
+
+.vr-drf-pop {
+  width: 300px;
+}
+
+.vr-drf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.vr-drf-row .mc-input {
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.vr-drf-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ---------- Batch Data tab ---------- */
+.vr-data-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.vr-data-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.vr-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+}
+
+.vr-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vr-seg button:hover {
+  color: var(--heading);
+}
+
+.vr-seg button[aria-pressed="true"] {
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-1);
+  color: var(--heading);
+}
+
+.vr-data {
+  min-width: 1100px;
+}
+
+.vr-data thead th {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.vr-data .vr-col-no {
+  width: 56px;
+}
+
+.vr-data .vr-col-name {
+  width: 190px;
+}
+
+.vr-data .vr-col-tag {
+  width: 150px;
+}
+
+.vr-data .vr-col-cot {
+  width: 140px;
+}
+
+.vr-data .vr-col-out {
+  width: 140px;
+}
+
+.vr-data .vr-col-rule {
+  width: 190px;
+}
+
+.vr-data tbody td,
+.vr-data tbody th {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  vertical-align: top;
+}
+
+.vr-data tbody th,
+.vr-sources tbody th,
+.vr-cot-table tbody th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vr-sources tbody th,
+.vr-cot-table tbody th {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-data tbody tr:nth-child(even) th,
+.vr-sources tbody tr:nth-child(even) th,
+.vr-cot-table tbody tr:nth-child(even) th {
+  background: var(--bg-primary);
+}
+
+.vr-data tbody tr:hover th,
+.vr-sources tbody tr:hover th,
+.vr-cot-table tbody tr:hover th {
+  background: var(--bg-hover);
+}
+
+.vr-data tbody tr:last-child th,
+.vr-sources tbody tr:last-child th,
+.vr-cot-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.vr-sources tbody td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  vertical-align: top;
+}
+
+.vr-data tbody tr.is-review td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent-orange);
+}
+
+.vr-data .mc-chip {
+  white-space: normal;
+}
+
+.vr-reclink {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--link-color);
+  font-weight: 600;
+}
+
+.vr-reclink svg {
+  flex: none;
+  align-self: center;
+}
+
+.vr-data .vr-col-name .mc-caption {
+  display: block;
+}
+
+.vr-taglink {
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+.vr-taglink:hover .mc-chip {
+  text-decoration: underline;
+}
+
+.vr-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.vr-why {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.vr-why li + li {
+  margin-top: 2px;
+}
+
+.vr-rule {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.vr-sim {
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-sim--hi {
+  background: var(--bg-success);
+  color: var(--text-success);
+}
+
+.vr-sim--mid {
+  background: var(--bg-warning);
+  color: var(--text-warning);
+}
+
+.vr-sim--lo {
+  background: var(--bg-danger);
+  color: var(--text-danger);
+}
+
+.vr-one-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+}
+
+.vr-one-pick {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.vr-one-pos {
+  align-self: center;
+}
+
+.vr-one-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ---------- One record (record page and One record view) ---------- */
+.vr-rec {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vr-rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.vr-rec-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vr-rec-name {
+  margin: 0;
+  color: var(--heading);
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vr-rec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.vr-rec-main,
+.vr-rec-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vr-rec .mc-card-head-titles h3,
+.vr-rec .mc-card-head-titles h4 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.vr-rec .mc-banner {
+  margin-bottom: 14px;
+}
+
+.vr-rec .vr-details div {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.vr-rec-side .vr-details div {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+
+.vr-rec-empty {
+  margin: 12px 0 0;
+}
+
+.vr-sources {
+  min-width: 620px;
+}
+
+.vr-sources .vr-col-src {
+  width: 150px;
+}
+
+.vr-sources .vr-col-srcst {
+  width: 134px;
+}
+
+.vr-sources .vr-col-pct {
+  width: 90px;
+}
+
+.vr-route-box {
+  margin-top: 10px;
+}
+
+.vr-route-box > summary {
+  color: var(--link-color);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vr-route-box[open] > summary {
+  margin-bottom: 10px;
+}
+
+/* ---------- Small screens ---------- */
+@media (max-width: 760px) {
+  .vr-stepper li span:not(.vr-dotnum):not(.mc-sr-only) {
+    display: none;
+  }
+
+  .vr-stepper li.current span:not(.vr-dotnum):not(.mc-sr-only) {
+    display: block;
+  }
+
+  .vr-batchbar-end {
+    margin-left: 0;
+  }
+
+  .vr-filter-label {
+    flex-basis: 100%;
+  }
+
+  .vr-export {
+    margin-left: 0;
+  }
+
+  .vr-breakdown li {
+    grid-template-columns: minmax(0, 1fr) 60px 40px;
+  }
+
+  .vr-breakdown li .vr-bar {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .vr-summary,
+  .vr-rec-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .vr-data-tools,
+  .vr-one-actions {
+    margin-left: 0;
+  }
+
+  .vr-rec .vr-details div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}

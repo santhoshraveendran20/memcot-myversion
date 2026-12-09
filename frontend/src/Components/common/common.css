@@ -1,0 +1,303 @@
+/* =========================================================================
+   Shared components: dialog, popover, help button, toast, empty state,
+   loading skeleton.
+   ========================================================================= */
+
+/* ---------- Dialog (reactstrap Modal, see AppModal.jsx) ---------- */
+.modal-dialog.mc-modal {
+  --bs-modal-width: 560px;
+  --bs-modal-margin: 16px;
+}
+
+.modal-dialog.mc-modal--wide {
+  --bs-modal-width: 760px;
+}
+
+.modal.fade .modal-dialog.mc-modal {
+  transform: translateY(-4px) scale(0.98);
+  transition: transform 0.18s ease;
+}
+
+.modal.show .modal-dialog.mc-modal {
+  transform: none;
+}
+
+.mc-modal-content {
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-2);
+}
+
+.modal-backdrop.mc-modal-backdrop {
+  --bs-backdrop-bg: #0a1240;
+  --bs-backdrop-opacity: 0.45;
+}
+
+.mc-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mc-modal-head h2 {
+  flex: 1;
+}
+
+.mc-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.mc-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- Popover (help callouts and menus) ---------- */
+.mc-pop {
+  position: absolute;
+  z-index: 1070;
+  max-width: 320px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-2);
+  color: var(--text-secondary);
+  font-size: 13px;
+  animation: mc-pop-in 0.14s ease both;
+}
+
+.mc-pop:focus {
+  outline: none;
+}
+
+@keyframes mc-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mc-pop--menu {
+  min-width: 240px;
+  max-width: 340px;
+  padding: 6px;
+}
+
+.mc-pop--callout {
+  max-width: 300px;
+}
+
+.mc-pop--callout h4 {
+  margin-bottom: 4px;
+  padding-right: 26px;
+}
+
+.mc-pop-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 30px;
+  height: 30px;
+}
+
+.mc-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-menu-item:hover {
+  background: var(--brand-50);
+}
+
+.mc-divider {
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---------- Help (?) button ---------- */
+.mc-help {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--brand-600);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.mc-help:hover {
+  background: var(--brand-50);
+}
+
+/* ---------- Toast (react-hot-toast custom, see utils/notify.jsx) ---------- */
+.mc-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(380px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 4px solid;
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-2);
+  font-size: 13.5px;
+  animation: mc-toast-in 0.22s ease both;
+}
+
+.mc-toast--out {
+  animation: mc-toast-out 0.2s ease both;
+}
+
+@keyframes mc-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mc-toast-out {
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+.mc-toast-icon {
+  margin-top: 1px;
+}
+
+.mc-toast--success {
+  border-left-color: var(--text-success);
+}
+
+.mc-toast--success .mc-toast-icon {
+  color: var(--text-success);
+}
+
+.mc-toast--error {
+  border-left-color: var(--text-danger);
+}
+
+.mc-toast--error .mc-toast-icon {
+  color: var(--text-danger);
+}
+
+.mc-toast--warning {
+  border-left-color: var(--accent-orange);
+}
+
+.mc-toast--warning .mc-toast-icon {
+  color: var(--text-warning);
+}
+
+.mc-toast--info {
+  border-left-color: var(--accent-teal);
+}
+
+.mc-toast--info .mc-toast-icon {
+  color: var(--text-info);
+}
+
+.mc-toast-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mc-toast-body b {
+  color: var(--text);
+}
+
+.mc-toast-close {
+  width: 30px;
+  height: 30px;
+}
+
+/* ---------- Empty state ---------- */
+.mc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.mc-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.mc-empty p {
+  max-width: 46ch;
+  color: var(--text-tertiary);
+}
+
+/* ---------- Loading skeleton ---------- */
+.mc-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.mc-skeleton {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--brand-50), var(--brand-100), var(--brand-50));
+  background-size: 200% 100%;
+  animation: mc-shimmer 1.2s infinite;
+}
+
+@keyframes mc-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

@@ -1,0 +1,51 @@
+.main-container {
+  display: flex;
+  min-height: 100vh;
+}
+
+.main-column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin-left: var(--sidebar-width);
+  transition: margin-left 0.22s ease;
+}
+
+.main-container.nav-min .main-column {
+  margin-left: var(--sidebar-collapsed-width);
+}
+
+.main-section {
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.main-section:focus {
+  outline: none;
+}
+
+/* Dark layer behind the sidebar drawer on small screens */
+.main-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: var(--overlay);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+@media (max-width: 991px) {
+  .main-column,
+  .main-container.nav-min .main-column {
+    margin-left: 0;
+  }
+
+  .main-scrim.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
