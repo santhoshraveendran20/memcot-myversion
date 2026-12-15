@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   ChevronLeft,
@@ -8,6 +8,7 @@ import {
   FileSpreadsheet,
   FileText,
   FilterX,
+  LayoutGrid,
   Loader2,
   PanelRight,
   Search,
@@ -20,13 +21,16 @@ import TablePagination from "../../Pagination/TablePagination";
 import RecordDetail, { ResultTags, RuleText } from "./RecordDetail";
 import { Outcome } from "./TraceView";
 import { useRow, useRows } from "./actions";
-import { exportRows } from "../../../api/validationApi";
+import { exportRecords } from "../../../api/validationApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { RESULT_FILTERS, differs, outcomeChip, plural } from "./validationData";
 
+const AllRecords = lazy(() => import("./AllRecords"));
+
 const PAGE_SIZE = 25;
 const VIEWS = [
+  { id: "all", label: "All records", icon: LayoutGrid },
   { id: "table", label: "Table", icon: TableProperties },
   { id: "one", label: "One record", icon: PanelRight },
 ];
@@ -49,13 +53,18 @@ function WhyCell({ row }) {
 }
 
 /**
- * Batch Data tab, view only. Table: one line per record with its result, why it
- * needs review, Class of Trade, outcome and the business rule that decided it.
- * One record: step through the same filtered records with every detail.
- * Export (Excel or CSV) takes the filters shown.
+ * Batch Data tab, view only. All records (default): every record in one wide grid with the GPO file, each data
+ * source and the outcome side by side, filters under each heading. Table: one line per record with its result,
+ * why it needs review, Class of Trade, outcome and the business rule. One record: step through the same filtered
+ * records with every detail. The view is kept in the URL (?view=). Export (Excel or CSV) takes the filters shown.
  */
 export default function BatchData({ run, counts }) {
-  const [view, setView] = useState("table");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = VIEWS.some((v) => v.id === searchParams.get("view")) ? searchParams.get("view") : "all";
+  const gridQuery = useRef({});
+  const [gridTotal, setGridTotal] = useState(null);
+  const [columnFilters, setColumnFilters] = useState(0);
+  const [gridReset, setGridReset] = useState(0);
   const [result, setResult] = useState("all");
   const [outcome, setOutcome] = useState("");
   const [query, setQuery] = useState("");
@@ -93,14 +102,15 @@ export default function BatchData({ run, counts }) {
       ...(q && { q }),
     };
   }, [result, outcome, q]);
+  const grid = view === "all";
   const listPage = view === "one" ? Math.floor(cur / PAGE_SIZE) + 1 : page;
   const params = useMemo(() => ({ page: listPage, size: PAGE_SIZE, ...filters }), [listPage, filters]);
-  const { data, isLoading, isError, isFetching, refetch } = useRows(run.run_id, params);
+  const { data, isLoading, isError, isFetching, refetch } = useRows(run.run_id, params, !grid);
   const rows = data?.rows || [];
-  const total = data?.total ?? 0;
+  const total = grid ? gridTotal ?? 0 : data?.total ?? 0;
   const totalPages = data ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : 1;
   const all = RESULT_FILTERS[0].count(counts);
-  const hasFilters = result !== "all" || !!outcome || !!q;
+  const hasFilters = result !== "all" || q !== "" || (grid ? columnFilters > 0 : !!outcome);
 
   const current = view === "one" && data?.page === listPage ? rows[cur % PAGE_SIZE] : null;
   const rowQ = useRow(run.run_id, view === "one" ? current?.row_no : null);
@@ -118,18 +128,36 @@ export default function BatchData({ run, counts }) {
     setOutcome("");
     setQuery("");
     setQ("");
+    if (grid) setGridReset((n) => n + 1);
     reset();
   };
   const switchView = (id) => {
-    if (id === "one") setCur((page - 1) * PAGE_SIZE);
-    if (id === "table") setPage(Math.floor(cur / PAGE_SIZE) + 1);
-    setView(id);
+    if (id === view) return;
+    if (id === "one") setCur(view === "table" ? (page - 1) * PAGE_SIZE : 0);
+    if (id === "table") setPage(view === "one" ? Math.floor(cur / PAGE_SIZE) + 1 : 1);
+    setColumnFilters(0);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (id === "all") next.delete("view");
+        else next.set("view", id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const onGridTotal = useCallback((n) => setGridTotal(n), []);
+
+  const exportQuery = () => {
+    if (grid) return gridQuery.current;
+    const [kind, id] = outcome.split(":");
+    return { result, q, filters: kind ? { [kind]: id } : {} };
   };
 
   const download = async (format) => {
     setExporting(format);
     try {
-      const name = await exportRows(run.run_id, format, filters);
+      const name = await exportRecords(run.run_id, format, exportQuery());
       notify.success("Export downloaded", `${name} · ${plural(total, "record")}${hasFilters ? " (filtered)" : ""}.`);
     } catch (err) {
       notify.error("Couldn't export the records", errorText(err, "Try again."));
@@ -364,6 +392,7 @@ export default function BatchData({ run, counts }) {
               />
             </div>
           </div>
+          {!grid && (
           <div className="mc-field">
             <label className="mc-sr-only" htmlFor="vd-outcome">
               Outcome
@@ -396,6 +425,7 @@ export default function BatchData({ run, counts }) {
               )}
             </select>
           </div>
+          )}
           {hasFilters && (
             <button type="button" className="mc-btn mc-btn-ghost vr-clear" onClick={clearFilters}>
               <FilterX size={16} />
@@ -429,9 +459,24 @@ export default function BatchData({ run, counts }) {
           </p>
         )}
 
-        {view === "table" ? renderTable() : renderOne()}
+        {grid && (
+          <Suspense fallback={<LoadingSkeleton rows={8} />}>
+            <AllRecords
+              key={`${run.run_id}-${run.status}`}
+              run={run}
+              result={result}
+              q={q}
+              queryRef={gridQuery}
+              resetKey={gridReset}
+              onColumnFilters={setColumnFilters}
+              onTotal={onGridTotal}
+            />
+          </Suspense>
+        )}
+        {view === "table" && renderTable()}
+        {view === "one" && renderOne()}
 
-        {view === "table" && (
+        {view !== "one" && (
           <p className="mc-caption">
             <b>No action needed</b>: the decision tree accepted it. <b>Needs review</b>: a person must decide; the reason is
             beside it. <b>Changed by the rules</b>: the rules updated a value from the GPO file.

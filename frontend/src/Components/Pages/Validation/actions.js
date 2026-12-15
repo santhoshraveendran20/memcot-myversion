@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { getCatalog, getFields, getRow, getRun, listRows, listRuns } from "../../../api/validationApi";
+import { getCatalog, getFields, getRecordColumns, getRow, getRun, listRows, listRuns } from "../../../api/validationApi";
 
 export const useFields = () =>
   useQuery({ queryKey: ["val-fields"], queryFn: getFields, staleTime: 5 * 60 * 1000 });
@@ -40,4 +40,13 @@ export const useRow = (runId, rowNo) =>
     queryKey: ["val-row", runId, rowNo],
     queryFn: () => getRow(runId, rowNo),
     enabled: !!runId && !!rowNo,
+  });
+
+// Columns of the All records grid; they change only when the batch is checked again.
+export const useRecordColumns = (runId, status) =>
+  useQuery({
+    queryKey: ["val-record-columns", runId, status],
+    queryFn: () => getRecordColumns(runId),
+    enabled: !!runId,
+    staleTime: 5 * 60 * 1000,
   });

@@ -95,6 +95,32 @@ def export_rows(run_id: int, fmt: Literal["xlsx", "csv"] = Query("xlsx", alias="
     return file_response(name, content, fmt)
 
 
+RecordResult = Literal["all", "review", "auto", "changed", "Skipped", "Error", "Pending"]
+
+
+def record_query(sort: str | None = Query(None, max_length=80), desc: bool = False, result: RecordResult = "all",
+                 q: str | None = Query(None, max_length=100), filters: str | None = Query(None, max_length=4000)):
+    return utils.RecordQuery(sort=sort, desc=desc, result=result, q=q, filters=utils.parse_filters(filters))
+
+
+@router.get("/runs/{run_id}/records/columns")
+def record_columns(run_id: int, user=Depends(utils.validation_viewer)):
+    return utils.get_record_columns(run_id)
+
+
+@router.get("/runs/{run_id}/records/export")
+def export_records(run_id: int, fmt: Literal["xlsx", "csv"] = Query("xlsx", alias="format"),
+                   query: utils.RecordQuery = Depends(record_query), user=Depends(utils.validation_viewer)):
+    name, content = utils.export_records(run_id, fmt, user, query)
+    return file_response(name, content, fmt)
+
+
+@router.get("/runs/{run_id}/records")
+def list_records(run_id: int, page: int = Query(1, ge=1), size: int = Query(50, ge=1, le=200),
+                 query: utils.RecordQuery = Depends(record_query), user=Depends(utils.validation_viewer)):
+    return utils.list_records(run_id, page, size, query)
+
+
 @router.get("/runs/{run_id}/rows/{row_no}")
 def get_row(run_id: int, row_no: int, user=Depends(utils.validation_viewer)):
     return utils.get_row(run_id, row_no)

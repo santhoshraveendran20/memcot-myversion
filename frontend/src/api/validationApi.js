@@ -37,6 +37,28 @@ export const listRows = (runId, params) => client.get(`/validation/runs/${runId}
 // One row with raw values, record after changes, the full trace, sources [{ key, name, status, record, score }], prev, next, total.
 export const getRow = (runId, rowNo) => client.get(`/validation/runs/${runId}/rows/${rowNo}`).then((r) => r.data);
 
+// All records grid. { run_id, groups: [{ key, label, columns: [{ key, label, filter: "text" | "set" | "number" | null,
+// sortable, show: "always" | "open", kind, options: [{ value, label, color }], compare, header }] }] }
+export const getRecordColumns = (runId) => client.get(`/validation/runs/${runId}/records/columns`).then((r) => r.data);
+
+// query: { sort, desc, result, q, filters: { columnKey: value } }. Returns { total, page, size, rows: [{ columnKey: value }] }.
+export const listRecords = (runId, page, size, query, signal) =>
+  client.get(`/validation/runs/${runId}/records`, { params: { page, size, ...recordParams(query) }, signal }).then((r) => r.data);
+
+// Downloads the All records columns for the records that match query. format: "xlsx" | "csv". Returns the file name.
+export const exportRecords = (runId, format, query) =>
+  download(`/validation/runs/${runId}/records/export`, { ...recordParams(query), format }, `batch_${runId}_records.${format}`);
+
+const recordParams = ({ sort, desc, result, q, filters } = {}) => {
+  const used = Object.fromEntries(Object.entries(filters || {}).filter(([, v]) => String(v ?? "").trim()));
+  return {
+    ...(sort && { sort, desc }),
+    ...(result && result !== "all" && { result }),
+    ...(q && { q }),
+    ...(Object.keys(used).length && { filters: JSON.stringify(used) }),
+  };
+};
+
 // Downloads the records that match params (same filters as listRows). format: "xlsx" | "csv". Returns the file name.
 export const exportRows = (runId, format, params) =>
   download(`/validation/runs/${runId}/export`, { ...params, format }, `batch_${runId}_data.${format}`);

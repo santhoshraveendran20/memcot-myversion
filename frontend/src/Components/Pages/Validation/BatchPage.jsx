@@ -10,7 +10,7 @@ import LoadingSkeleton from "../../common/LoadingSkeleton";
 import ConfirmModal from "../../common/ConfirmModal";
 import BatchData from "./BatchData";
 import { useRun } from "./actions";
-import { exportRows, rerun } from "../../../api/validationApi";
+import { exportRecords, rerun } from "../../../api/validationApi";
 import { errorStatus, errorText } from "../../../utils/errorText";
 import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
@@ -212,7 +212,7 @@ export default function BatchPage() {
   const exportAll = async () => {
     setExporting(true);
     try {
-      const name = await exportRows(run.run_id, "xlsx", {});
+      const name = await exportRecords(run.run_id, "xlsx", {});
       notify.success("Export downloaded", `${name} · ${plural(run.total_rows, "record")}.`);
     } catch (err) {
       notify.error("Couldn't export the records", errorText(err, "Try again."));
@@ -323,7 +323,7 @@ export default function BatchPage() {
             {run.status === "Done" && counts.rows.Done > 0 && (
               <button type="button" className="mc-btn mc-btn-primary" disabled={exporting} onClick={exportAll}>
                 {exporting ? <Loader2 size={18} className="vr-spin" /> : <FileSpreadsheet size={18} />}
-                {exporting ? "Preparing…" : "Export to Excel"}
+                {exporting ? "Preparing…" : "Export all to Excel"}
               </button>
             )}
             {canRun && run.status === "Failed" && (

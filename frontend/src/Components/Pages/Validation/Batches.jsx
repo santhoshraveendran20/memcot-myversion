@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, Download, FileSpreadsheet, FileText, FilterX, Layers3, Loader2, Search, SearchX, ShieldCheck, Table2 } from "lucide-react";
+import { AlertTriangle, Download, FileSpreadsheet, FileText, FilterX, Info, Layers3, Loader2, Search, SearchX, ShieldCheck } from "lucide-react";
 import Layouts from "../Layouts/Layouts";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
@@ -19,6 +19,7 @@ import { RUN_STATES, autoShare, plural, runOwner, runStatus } from "./validation
 import "./validation.css";
 
 const PAGE_SIZE = 25;
+const NOT_CHECKED = ["Uploaded", "Mapped"];
 const NO_TEXT = { q: "", batch: "", file: "", gpo: "", user: "" };
 const NO_DATES = { from: "", to: "" };
 const DEFAULT_SORT = { key: "batch", direction: "desc" };
@@ -91,6 +92,8 @@ export default function Batches() {
     setPage(1);
   };
   const open = (id, tab) => navigate(`/batches/${id}${tab ? `?tab=${tab}` : ""}`);
+  // A checked batch opens on its records; one not checked yet opens on its summary.
+  const openBatch = (r) => open(r.run_id, NOT_CHECKED.includes(r.status) ? undefined : "data");
 
   const download = async (format) => {
     setExportOpen(false);
@@ -188,12 +191,12 @@ export default function Batches() {
           key={r.run_id}
           className="is-clickable"
           tabIndex={0}
-          aria-label={`Batch ${r.run_id}, ${r.file_name}, ${st.label}. Open it.`}
-          onClick={() => open(r.run_id)}
+          aria-label={`Batch ${r.run_id}, ${r.file_name}, ${st.label}. ${NOT_CHECKED.includes(r.status) ? "Open it." : "Open its records."}`}
+          onClick={() => openBatch(r)}
           onKeyDown={(e) => {
             if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
               e.preventDefault();
-              open(r.run_id);
+              openBatch(r);
             }
           }}
         >
@@ -237,14 +240,14 @@ export default function Batches() {
             <button
               type="button"
               className="mc-btn mc-btn-ghost mc-btn-sm vr-icon-btn"
-              aria-label={`View data for batch ${r.run_id}`}
-              title="View data"
+              aria-label={`View summary for batch ${r.run_id}`}
+              title="View summary"
               onClick={(e) => {
                 e.stopPropagation();
-                open(r.run_id, "data");
+                open(r.run_id);
               }}
             >
-              <Table2 size={16} />
+              <Info size={16} />
             </button>
           </td>
         </tr>

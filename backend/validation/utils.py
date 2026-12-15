@@ -1291,8 +1291,7 @@ def export_line(r, outs, keys, fields, sources, names):
     trace = jload(r["trace"])
     match, cot = outcome_ref(outs["match"], r["match_outcome"]), outcome_ref(outs["cot"], r["cot_outcome"])
     rule = rule_used(trace) if r["status"] == "Done" else None
-    changes = "; ".join(f"{fields.get(k, {}).get('label', k)}: {inp.get(k) or '(empty)'} → {v or '(empty)'}"
-                        for k, v in record.items() if inp.get(k, "") != v)
+    changes = change_text(record, inp, fields)
     line = [r["row_no"], *[inp.get(k, "") for k in keys], row_tag(r), "; ".join(review_reasons(r, outs, trace, names)),
             r["skip_reason"] or r["error"] or "", match["name"] if match else "",
             f"{rule['node']} › {rule['branch']}" if rule else "", rule["score"] if rule and rule["score"] is not None else ""]
@@ -1330,6 +1329,11 @@ def xlsx_value(ws, v, bold=False):
     return cell
 
 
+def change_text(record, inp, fields):
+    return "; ".join(f"{fields.get(k, {}).get('label', k)}: {inp.get(k) or '(empty)'} → {v or '(empty)'}"
+                     for k, v in record.items() if inp.get(k, "") != v)
+
+
 def export_xlsx(detail, head, lines, filters, actor):
     wb = openpyxl.Workbook(write_only=True)
     ws = wb.create_sheet("Data")
@@ -1339,7 +1343,13 @@ def export_xlsx(detail, head, lines, filters, actor):
     ws.append([xlsx_value(ws, h, bold=True) for h in head])
     for line in lines:
         ws.append([xlsx_value(ws, v) for v in line])
+    summary_sheet(wb, detail, filters, len(lines), actor)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
 
+
+def summary_sheet(wb, detail, filters, count, actor):
     run, c = detail["run"], detail["counts"]
     info = [("Batch", run["run_id"]), ("File", run["file_name"]), ("GPO", run["gpo"] or "—"),
             ("Status", run_state(run["status"], c["needs_review"])), ("Rules version", run["version_no"] or "—"),
@@ -1348,7 +1358,7 @@ def export_xlsx(detail, head, lines, filters, actor):
             ("Checked", c["rows"]["Done"]), ("No action needed", c["auto"]), ("Needs review", c["needs_review"]),
             ("Changed by the rules", c["changed"]),
             ("Skipped", c["rows"]["Skipped"]), ("Errors", c["rows"]["Error"]), ("Filters", filters),
-            ("Records in this export", len(lines)), ("Exported by", actor["email"]), ("Exported", when(datetime.now()))]
+            ("Records in this export", count), ("Exported by", actor["email"]), ("Exported", when(datetime.now()))]
     s = wb.create_sheet("Summary")
     s.column_dimensions["A"].width = 26
     s.column_dimensions["B"].width = 50
@@ -1360,9 +1370,6 @@ def export_xlsx(detail, head, lines, filters, actor):
             s.append([xlsx_value(s, title, bold=True), xlsx_value(s, "Records", bold=True)])
             for o in items:
                 s.append([xlsx_value(s, o["name"]), o["count"]])
-    buf = io.BytesIO()
-    wb.save(buf)
-    return buf.getvalue()
 
 
 def export_rows(run_id, fmt, actor, match=None, cot=None, status=None, review=None, q=None, changed=None):
@@ -1391,6 +1398,309 @@ def export_rows(run_id, fmt, actor, match=None, cot=None, status=None, review=No
     if fmt == "csv":
         return f"batch_{run_id}_data.csv", export_csv(head, lines)
     return f"batch_{run_id}_data.xlsx", export_xlsx(detail, head, lines, filters_text(outs, match, cot, status, review, q, changed), actor)
+
+
+# ---------- All records: one wide grid with the GPO file, each data source and the outcome ----------
+
+RESULTS = {"review": REVIEW_SQL, "auto": f"(status = 'Done' AND NOT {REVIEW_SQL})", "changed": CHANGED_SQL,
+           "Skipped": "status = 'Skipped'", "Error": "status = 'Error'", "Pending": "status = 'Pending'"}
+RESULT_LABELS = {"review": "Needs review", "auto": "No action needed", "changed": "Changed by the rules", "Skipped": "Skipped",
+                 "Error": "Errors", "Pending": "Not checked"}
+TAG_SQL = {"Needs review": RESULTS["review"], "No action needed": RESULTS["auto"], "Skipped": RESULTS["Skipped"],
+           "Error": RESULTS["Error"], "Not checked": RESULTS["Pending"]}
+TAG_ORDER = (f"CASE WHEN {REVIEW_SQL} THEN 1 WHEN status = 'Done' THEN 2 WHEN status = 'Error' THEN 3 "
+             "WHEN status = 'Skipped' THEN 4 ELSE 5 END")
+SOURCE_STATES = ("Matched", "No match", "Not checked")
+FILE_FIRST = ("city", "state")
+FILTER_MAX = 100
+GRID_SELECT = ("row_id, row_no, status, skip_reason, error, input_data, record_data, matched, match_outcome, match_kind, "
+               "cot_outcome, cot_kind, cot_value, trace")
+
+
+class RecordQuery(BaseModel):
+    sort: str | None = None
+    desc: bool = False
+    result: str = "all"
+    q: str | None = None
+    filters: dict[str, str] = Field(default_factory=dict)
+
+
+def parse_filters(text):
+    if not text or not text.strip():
+        return {}
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in data.values()):
+        raise HTTPException(422, 'filters must be a JSON object of column and value, such as {"f.city": "Austin"}.')
+    return {str(k): str(v) for k, v in data.items()}
+
+
+def grid_col(key, label, filt=None, sortable=True, show="always", **extra):
+    return {"key": key, "label": label, "filter": filt, "sortable": sortable, "show": show, **extra}
+
+
+def run_trees(cur, run):
+    return {t: read_tree(cur, run["version_id"], t) if run["version_id"] else None for t in ("match", "cot")}
+
+
+def grid_sources(cat, trees):
+    keys = {n["src"] for n in ((trees["match"] or {}).get("nodes") or {}).values() if n["type"] == "rule" and n.get("src")}
+    if trees["cot"]:
+        keys |= {c.get("source_key") for c in cat["cot_values"].values() if c["is_source"] and c.get("source_key")}
+    return [k for k in cat["sources"] if k in keys]
+
+
+def outcome_options(outs):
+    return [{"value": k, "label": o["name"], "color": o["color"]} for k, o in outs.items()]
+
+
+def grid_spec(cur, run):
+    cat, trees = load_catalog(cur), run_trees(cur, run)
+    outs = {t: outcome_map(trees[t]) for t in trees}
+    fields = file_fields(cur, include_removed=True)
+    mapping = jload(run["mapping"]) or {}
+    keys = [k for k in fields if mapping.get(k)]
+    others = [k for k in keys if k != "name"]
+    first = [k for k in FILE_FIRST if k in others] or others[:2]
+    names = {k: short_name(s["name"]) for k, s in cat["sources"].items()}
+
+    groups = [{"key": "member", "label": "Member", "columns": [
+        grid_col("row_no", "Row", "number"),
+        grid_col("f.name", fields.get("name", {}).get("label", "Customer name"), "text", kind="record", header=mapping.get("name"))]}]
+    outcome = [grid_col("tag", "Result", "set", kind="tag", options=[{"value": t, "label": t} for t in TAG_SQL]),
+               grid_col("rule", "Business rule", sortable=False, kind="rule"),
+               grid_col("cot_value", "Final Class of Trade", "text"),
+               grid_col("match", "Decision tree result", "set", show="open", kind="outcome", options=outcome_options(outs["match"])),
+               grid_col("score", "Rule match %", sortable=False, show="open", kind="score")]
+    if trees["cot"]:
+        outcome.append(grid_col("cot", "Class of Trade result", "set", show="open", kind="outcome", options=outcome_options(outs["cot"])))
+    outcome += [grid_col("why", "Why it needs review", sortable=False, show="open"),
+                grid_col("changes", "Changed by the rules", sortable=False, show="open"),
+                grid_col("reason", "Skipped or error reason", sortable=False, show="open")]
+    groups.append({"key": "outcome", "label": "Outcome", "columns": outcome})
+    if others:
+        groups.append({"key": "file", "label": "GPO input file", "columns": [
+            grid_col(f"f.{k}", fields[k]["label"], "text", show="always" if k in first else "open", header=mapping[k]) for k in others]})
+
+    cur.execute("SELECT source_key, field_key FROM bs_source_fields WHERE COALESCE(db_column, '') <> ''")
+    connected = {(r["source_key"], r["field_key"]) for r in cur.fetchall()}
+    sources = {}
+    for k in grid_sources(cat, trees):
+        s = cat["sources"][k]
+        own = {f: label for f, label in s["fields"].items() if (k, f) in connected}
+        compare = {f: f"f.{f}" for f in own if f in keys and f != "id"}
+        if s.get("file_field") in keys:
+            compare["id"] = f"f.{s['file_field']}"
+        columns = [grid_col(f"s.{k}._status", "Result", "set", kind="source", options=[{"value": v, "label": v} for v in SOURCE_STATES])]
+        columns += [grid_col(f"s.{k}.{f}", label, "text", show="open", compare=compare.get(f)) for f, label in own.items()]
+        groups.append({"key": f"s.{k}", "label": s["name"], "columns": columns})
+        sources[k] = list(own)
+
+    index = {c["key"]: c for g in groups for c in g["columns"]}
+    return groups, {"index": index, "outs": outs, "fields": fields, "keys": keys, "sources": sources, "names": names}
+
+
+def json_path(*parts):
+    return "$." + ".".join(f'"{p}"' for p in parts)
+
+
+def value_expr(key):
+    if key == "cot_value":
+        return "COALESCE(cot_value, '')", []
+    if key.startswith("f."):
+        return "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(input_data, %s)), '')", [json_path(key[2:])]
+    src, field = key[2:].split(".", 1)
+    return "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(matched, %s)), '')", [json_path(src, field)]
+
+
+def source_state_sql(src):
+    found = "COALESCE(JSON_CONTAINS_PATH(matched, 'one', %s), 0) = 1"
+    checked = "JSON_SEARCH(trace, 'one', %s, NULL, '$.match[*].src') IS NOT NULL"
+    path, term = json_path(src), src.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return {"Matched": (f"(status = 'Done' AND {found})", [path]),
+            "No match": (f"(status = 'Done' AND NOT {found} AND {checked})", [path, term]),
+            "Not checked": (f"(status = 'Done' AND NOT {found} AND NOT {checked})", [path, term])}
+
+
+def source_state(src, matched, trace):
+    if src in matched:
+        return "Matched"
+    return "No match" if any(s.get("src") == src for s in (trace or {}).get("match") or []) else "Not checked"
+
+
+def grid_where(run_id, index, query: RecordQuery):
+    where, params = ["run_id = %s"], [run_id]
+    if query.result != "all":
+        where.append(f"({RESULTS[query.result]})")
+    if query.q and query.q.strip():
+        where.append("(LOWER(CAST(input_data AS CHAR)) LIKE %s OR LOWER(CAST(matched AS CHAR)) LIKE %s)")
+        params += [like(query.q)] * 2
+    for key, value in query.filters.items():
+        c = index.get(key)
+        if not c or not c["filter"]:
+            raise HTTPException(422, f"Records can't be filtered by {key}.")
+        value = value.strip()
+        if not value:
+            continue
+        if len(value) > FILTER_MAX:
+            raise HTTPException(422, f"The {c['label']} filter can have at most {FILTER_MAX} characters.")
+        if c["filter"] == "number":
+            if not value.isdigit():
+                raise HTTPException(422, f"{c['label']} is a number, such as 12.")
+            where.append("row_no = %s")
+            params.append(int(value))
+        elif c["filter"] == "set":
+            if value not in {o["value"] for o in c["options"]}:
+                raise HTTPException(422, f"{value} is not one of the {c['label']} values.")
+            if key == "tag":
+                where.append(f"({TAG_SQL[value]})")
+            elif key in ("match", "cot"):
+                where.append(f"{key}_outcome = %s")
+                params.append(value)
+            else:
+                sql, extra = source_state_sql(key.split(".")[1])[value]
+                where.append(sql)
+                params += extra
+        else:
+            expr, extra = value_expr(key)
+            where.append(f"LOWER({expr}) LIKE %s")
+            params += [*extra, like(value)]
+    return " AND ".join(where), params
+
+
+def grid_order(index, query: RecordQuery):
+    way = "DESC" if query.desc else "ASC"
+    key = query.sort or "row_no"
+    if key == "row_no":
+        return f"row_no {way}", []
+    c = index.get(key)
+    if not c or not c["sortable"]:
+        raise HTTPException(422, f"Records can't be sorted by {key}.")
+    if key == "tag":
+        expr, params = TAG_ORDER, []
+    elif key in ("match", "cot"):
+        expr = "CASE " + " ".join("WHEN " + f"{key}_outcome = %s THEN %s" for _ in c["options"]) + f" ELSE {key}_outcome END" \
+            if c["options"] else f"{key}_outcome"
+        params = [x for o in c["options"] for x in (o["value"], o["label"].lower())]
+    elif key.endswith("._status"):
+        src = key.split(".")[1]
+        expr = ("CASE WHEN COALESCE(JSON_CONTAINS_PATH(matched, 'one', %s), 0) = 1 THEN 1 "
+                "WHEN JSON_SEARCH(trace, 'one', %s, NULL, '$.match[*].src') IS NOT NULL THEN 2 "
+                "WHEN status = 'Done' THEN 3 ELSE 4 END")
+        params = source_state_sql(src)["No match"][1]
+    else:
+        expr, params = value_expr(key)
+        expr = f"LOWER({expr})"
+    return f"{expr} {way}, row_no ASC", params
+
+
+def grid_row(r, g):
+    inp, record, matched = jload(r["input_data"]) or {}, jload(r["record_data"]) or {}, jload(r["matched"]) or {}
+    trace = jload(r["trace"])
+    done = r["status"] == "Done"
+    rule = rule_used(trace) if done else None
+    changed = done and any(inp.get(k, "") != v for k, v in record.items())
+    row = {"row_no": r["row_no"], "status": r["status"], "tag": row_tag(r), "changed": changed,
+           "rule": f"{rule['node']} › {rule['branch']}" if rule else "", "score": rule["score"] if rule else None,
+           "cot_value": r["cot_value"] or "", "match": r["match_outcome"] or "", "cot": r["cot_outcome"] or "",
+           "why": "; ".join(review_reasons(r, g["outs"], trace, g["names"])),
+           "changes": change_text(record, inp, g["fields"]) if done else "", "reason": r["skip_reason"] or r["error"] or ""}
+    for k in g["keys"]:
+        row[f"f.{k}"] = inp.get(k, "")
+    for src, keys in g["sources"].items():
+        rec = matched.get(src) or {}
+        row[f"s.{src}._status"] = source_state(src, matched, trace) if done else ""
+        for f in keys:
+            row[f"s.{src}.{f}"] = rec.get(f, "")
+    return row
+
+
+def get_record_columns(run_id):
+    with db_cursor() as cur:
+        groups, _ = grid_spec(cur, fetch_run(cur, run_id))
+    return {"run_id": run_id, "groups": groups}
+
+
+def list_records(run_id, page, size, query: RecordQuery):
+    with db_cursor() as cur:
+        groups, g = grid_spec(cur, fetch_run(cur, run_id))
+        where, params = grid_where(run_id, g["index"], query)
+        order, order_params = grid_order(g["index"], query)
+        cur.execute(f"SELECT COUNT(*) AS n FROM val_rows WHERE {where}", params)
+        total = cur.fetchone()["n"]
+        cur.execute(f"SELECT {GRID_SELECT} FROM val_rows WHERE {where} ORDER BY {order} LIMIT %s OFFSET %s",
+                    [*params, *order_params, size, (page - 1) * size])
+        rows = cur.fetchall()
+    return {"total": total, "page": page, "size": size, "rows": [grid_row(r, g) for r in rows]}
+
+
+def export_cell(key, row, g):
+    v = row.get(key)
+    if key in ("match", "cot"):
+        o = outcome_ref(g["outs"][key], v)
+        return o["name"] if o else ""
+    if key == "tag" and row.get("changed"):
+        return f"{v}; Changed by the rules"
+    return "" if v is None else v
+
+
+def records_filter_text(g, query: RecordQuery):
+    parts = [RESULT_LABELS[query.result]] if query.result != "all" else []
+    if query.q and query.q.strip():
+        parts.append(f'Search "{query.q.strip()}"')
+    for key, value in query.filters.items():
+        if value.strip():
+            c = g["index"][key]
+            shown = next((o["label"] for o in c.get("options") or [] if o["value"] == value), value)
+            parts.append(f"{c['label']}: {shown}")
+    text = "; ".join(parts) or "None (all records)"
+    if query.sort and query.sort != "row_no":
+        text += f". Sorted by {g['index'][query.sort]['label']}{' (Z to A)' if query.desc else ''}"
+    return text
+
+
+def export_records(run_id, fmt, actor, query: RecordQuery):
+    detail = get_run(run_id)
+    with db_cursor() as cur:
+        groups, g = grid_spec(cur, fetch_run(cur, run_id))
+        where, params = grid_where(run_id, g["index"], query)
+        order, order_params = grid_order(g["index"], query)
+        cur.execute(f"SELECT row_id FROM val_rows WHERE {where} ORDER BY {order}", [*params, *order_params])
+        ids = [r["row_id"] for r in cur.fetchall()]
+        lines = []
+        keys = [c["key"] for grp in groups for c in grp["columns"]]
+        for i in range(0, len(ids), EXPORT_CHUNK):
+            part = ids[i:i + EXPORT_CHUNK]
+            cur.execute(f"SELECT {GRID_SELECT} FROM val_rows WHERE row_id IN ({', '.join(['%s'] * len(part))})", part)
+            found = {r["row_id"]: grid_row(r, g) for r in cur.fetchall()}
+            lines += [[export_cell(k, found[x], g) for k in keys] for x in part if x in found]
+    plain = ("member", "outcome")
+    head = [c["label"] if grp["key"] in plain else f"{grp['label']} · {c['label']}" for grp in groups for c in grp["columns"]]
+    if fmt == "csv":
+        return f"batch_{run_id}_records.csv", export_csv(head, lines)
+    wb = openpyxl.Workbook(write_only=True)
+    ws = wb.create_sheet("All records")
+    ws.freeze_panes = "C3"
+    col = 0
+    top, labels = [], []
+    for grp in groups:
+        for i, c in enumerate(grp["columns"]):
+            col += 1
+            width = 8 if c["key"] == "row_no" else 34 if c["key"] in ("f.name", "rule", "why", "changes") else 18
+            ws.column_dimensions[get_column_letter(col)].width = width
+            top.append(xlsx_value(ws, grp["label"], bold=True) if i == 0 else "")
+            labels.append(xlsx_value(ws, c["label"], bold=True))
+    ws.auto_filter.ref = f"A2:{get_column_letter(col)}{len(lines) + 2}"
+    ws.append(top)
+    ws.append(labels)
+    for line in lines:
+        ws.append([xlsx_value(ws, v) for v in line])
+    summary_sheet(wb, detail, records_filter_text(g, query), len(lines), actor)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return f"batch_{run_id}_records.xlsx", buf.getvalue()
 
 
 # ---------- Test one record (Business setup) ----------
