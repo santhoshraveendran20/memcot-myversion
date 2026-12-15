@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { AlertTriangle, ChevronLeft, ChevronRight, X, XCircle } from "lucide-react";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
 import { buildCtx } from "../BusinessSetup/treeModel";
@@ -11,8 +11,8 @@ export default function RowPanel({ runId, rowNo, outcomes, position, onPrev, onN
   const { data: row, isLoading, isError } = useRow(runId, rowNo);
   const { data: catalog } = useValidationCatalog();
   const headingRef = useRef(null);
-  const ctxMatch = useMemo(() => (catalog ? buildCtx(catalog, "match") : null), [catalog]);
-  const ctxCot = useMemo(() => (catalog ? buildCtx(catalog, "cot") : null), [catalog]);
+  const ctxMatch = catalog ? buildCtx(catalog, "match") : null;
+  const ctxCot = catalog ? buildCtx(catalog, "cot") : null;
 
   useEffect(() => {
     headingRef.current?.focus();

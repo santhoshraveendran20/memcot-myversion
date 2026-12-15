@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
 import { AlertTriangle, Download, FileSpreadsheet, FileText, FilterX, Info, Layers3, Loader2, Search, SearchX, ShieldCheck } from "lucide-react";
@@ -50,22 +50,20 @@ export default function Batches() {
   }, [text, applied]);
 
   const badBatch = !!applied.batch.trim() && !/^#?\d+$/.test(applied.batch.trim());
-  const filters = useMemo(() => {
-    const t = Object.fromEntries(Object.entries(applied).map(([k, v]) => [k, v.trim()]));
-    return {
-      ...(t.q && { q: t.q }),
-      ...(t.batch && !badBatch && { batch: t.batch.replace("#", "") }),
-      ...(t.file && { file: t.file }),
-      ...(t.gpo && { gpo: t.gpo }),
-      ...(t.user && { started_by: t.user }),
-      ...(status && { status }),
-      ...(dates.from && { date_from: dates.from }),
-      ...(dates.to && { date_to: dates.to }),
-      sort: sort.key,
-      desc: sort.direction === "desc",
-    };
-  }, [applied, badBatch, status, dates, sort]);
-  const params = useMemo(() => ({ page, size: PAGE_SIZE, ...filters }), [page, filters]);
+  const trimmed = Object.fromEntries(Object.entries(applied).map(([k, v]) => [k, v.trim()]));
+  const filters = {
+    ...(trimmed.q && { q: trimmed.q }),
+    ...(trimmed.batch && !badBatch && { batch: trimmed.batch.replace("#", "") }),
+    ...(trimmed.file && { file: trimmed.file }),
+    ...(trimmed.gpo && { gpo: trimmed.gpo }),
+    ...(trimmed.user && { started_by: trimmed.user }),
+    ...(status && { status }),
+    ...(dates.from && { date_from: dates.from }),
+    ...(dates.to && { date_to: dates.to }),
+    sort: sort.key,
+    desc: sort.direction === "desc",
+  };
+  const params = { page, size: PAGE_SIZE, ...filters };
   const { data, isLoading, isError, isFetching, refetch } = useRuns(params);
   const runs = data?.runs || [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;

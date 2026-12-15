@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Loader2, RotateCcw, Wand2, XCircle } from "lucide-react";
 import HelpButton from "../../common/HelpButton";
 import { saveMapping } from "../../../api/validationApi";
@@ -11,7 +11,7 @@ const byColumn = (mapping) => Object.fromEntries(Object.entries(mapping || {}).m
 
 export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
   const { run, sample } = detail;
-  const suggested = useMemo(() => byColumn(run.mapping), [run.mapping]);
+  const suggested = byColumn(run.mapping);
   const [colMap, setColMap] = useState(suggested);
   const [showProblems, setShowProblems] = useState(false);
   const [serverErrors, setServerErrors] = useState([]);

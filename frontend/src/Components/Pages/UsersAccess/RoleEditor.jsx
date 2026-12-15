@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Lock, Pencil, Trash2 } from "lucide-react";
@@ -26,13 +26,11 @@ export default function RoleEditor({ role, canManage, onEdit, onDelete, onUnsave
   const [draft, setDraft] = useState(null);
   const [confirmSave, setConfirmSave] = useState(false);
 
-  const saved = useMemo(() => {
-    const keys = new Set();
-    matrix?.areas.forEach((a) =>
-      a.permissions.forEach((p) => p.granted && keys.add(keyOf(a.area, p.action))),
-    );
-    return keys;
-  }, [matrix]);
+  const saved = new Set(
+    (matrix?.areas || []).flatMap((a) =>
+      a.permissions.filter((p) => p.granted).map((p) => keyOf(a.area, p.action)),
+    ),
+  );
 
   const current = draft ?? saved;
   const isDirty = !!draft && !sameSet(draft, saved);

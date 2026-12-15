@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useBlocker, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -58,10 +58,12 @@ export default function BusinessSetup() {
   const { data: treeData, isLoading: treeLoading, error: treeError } = useTree(treeType, version, hasTree && !isMapping);
   const { data: cotData } = useCotSettings(version, treeType === "cot" && !!viewing && !isMapping);
   const { data: publishedData } = useTree(treeType, "active", editable && !!active?.trees?.includes(treeType));
-  const ctx = useMemo(() => (catalog ? buildCtx(catalog, treeType) : null), [catalog, treeType]);
+  const ctx = catalog ? buildCtx(catalog, treeType) : null;
 
   const [work, setWork] = useState(null);
   const serverTree = treeData?.tree;
+  // Memoised on purpose: this object feeds the effect below that resets `work`.
+  // A fresh object every render would re-run that effect and loop.
   const serverCot = useMemo(() => (cotData ? { reason: cotData.reason, approval: cotData.approval, map: cotData.map } : null), [cotData]);
   useEffect(() => {
     setWork(serverTree ? { tree: clone(serverTree), cot: serverCot ? clone(serverCot) : null } : null);
@@ -93,14 +95,15 @@ export default function BusinessSetup() {
   }, [dirty]);
 
   const guard = (next) => (unsaved ? setPending(() => next) : next());
-  const change = useCallback((fn) => setWork((w) => {
-    const t = clone(w.tree);
-    fn(t);
-    return { ...w, tree: t };
-  }), []);
+  const change = (fn) =>
+    setWork((w) => {
+      const t = clone(w.tree);
+      fn(t);
+      return { ...w, tree: t };
+    });
 
-  const issues = useMemo(() => treeData?.issues || [], [treeData]);
-  const errorNodes = useMemo(() => new Set(issues.filter((i) => i.severity === "error" && i.node).map((i) => i.node)), [issues]);
+  const issues = treeData?.issues || [];
+  const errorNodes = new Set(issues.filter((i) => i.severity === "error" && i.node).map((i) => i.node));
   const errors = issues.filter((i) => i.severity === "error");
   const warnings = issues.filter((i) => i.severity === "warning");
 

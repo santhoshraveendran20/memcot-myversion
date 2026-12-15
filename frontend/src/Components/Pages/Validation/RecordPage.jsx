@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ChevronLeft, ChevronRight, SearchX, Table2 } from "lucide-react";
 import Layouts from "../Layouts/Layouts";
@@ -19,16 +18,12 @@ export default function RecordPage() {
   const detail = runQ.data;
   const row = rowQ.data;
 
-  const outcomes = useMemo(
-    () =>
-      detail
-        ? {
-            match: Object.fromEntries(detail.counts.match.map((o) => [o.id, o])),
-            cot: Object.fromEntries(detail.counts.cot.map((o) => [o.id, o])),
-          }
-        : null,
-    [detail],
-  );
+  const outcomes = detail
+    ? {
+        match: Object.fromEntries(detail.counts.match.map((o) => [o.id, o])),
+        cot: Object.fromEntries(detail.counts.cot.map((o) => [o.id, o])),
+      }
+    : null;
 
   const dataLink = (
     <Link className="mc-btn mc-btn-secondary" to={`/batches/${runId}?tab=data`}>

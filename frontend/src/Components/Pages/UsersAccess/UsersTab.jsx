@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 import { AlertTriangle, Search, SearchX, UserPlus, Users } from "lucide-react";
 import EmptyState from "../../common/EmptyState";
@@ -15,7 +15,7 @@ export default function UsersTab({ canManage, onOpenRole }) {
   const { user: currentUser } = useSelector((state) => state.auth);
   const { data, isLoading, isError, refetch } = useUsers();
   const { data: roles = [] } = useRoles();
-  const users = useMemo(() => data?.users ?? [], [data]);
+  const users = data?.users ?? [];
   const summary = data?.summary;
 
   const [search, setSearch] = useState("");
@@ -23,15 +23,13 @@ export default function UsersTab({ canManage, onOpenRole }) {
   const [statusFilter, setStatusFilter] = useState("");
   const [editing, setEditing] = useState(undefined);
 
-  const filteredUsers = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return users.filter(
-      (u) =>
-        (!query || `${u.name} ${u.email}`.toLowerCase().includes(query)) &&
-        (!roleFilter || u.role_id === roleFilter) &&
-        (!statusFilter || u.status === statusFilter),
-    );
-  }, [users, search, roleFilter, statusFilter]);
+  const query = search.trim().toLowerCase();
+  const filteredUsers = users.filter(
+    (u) =>
+      (!query || `${u.name} ${u.email}`.toLowerCase().includes(query)) &&
+      (!roleFilter || u.role_id === roleFilter) &&
+      (!statusFilter || u.status === statusFilter),
+  );
 
   const roleOptions = [
     { label: "All roles", value: "" },

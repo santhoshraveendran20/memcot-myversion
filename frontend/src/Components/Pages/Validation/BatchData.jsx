@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
@@ -79,27 +79,22 @@ export default function BatchData({ run, counts }) {
     return () => clearTimeout(t);
   }, [query, q]);
 
-  const outcomes = useMemo(
-    () => ({
-      match: Object.fromEntries(counts.match.map((o) => [o.id, o])),
-      cot: Object.fromEntries(counts.cot.map((o) => [o.id, o])),
-    }),
-    [counts],
-  );
+  const outcomes = {
+    match: Object.fromEntries(counts.match.map((o) => [o.id, o])),
+    cot: Object.fromEntries(counts.cot.map((o) => [o.id, o])),
+  };
   const results = RESULT_FILTERS.filter((f) => f.id === "all" || f.count(counts) > 0);
 
-  const filters = useMemo(() => {
-    const [kind, id] = outcome.split(":");
-    return {
-      ...RESULT_FILTERS.find((f) => f.id === result).params,
-      ...(kind === "match" && { match: id }),
-      ...(kind === "cot" && { cot: id }),
-      ...(q && { q }),
-    };
-  }, [result, outcome, q]);
+  const [outcomeKind, outcomeId] = outcome.split(":");
+  const filters = {
+    ...RESULT_FILTERS.find((f) => f.id === result).params,
+    ...(outcomeKind === "match" && { match: outcomeId }),
+    ...(outcomeKind === "cot" && { cot: outcomeId }),
+    ...(q && { q }),
+  };
   const grid = view === "all";
   const listPage = view === "one" ? Math.floor(cur / PAGE_SIZE) + 1 : page;
-  const params = useMemo(() => ({ page: listPage, size: PAGE_SIZE, ...filters }), [listPage, filters]);
+  const params = { page: listPage, size: PAGE_SIZE, ...filters };
   const { data, isLoading, isError, isFetching, refetch } = useRows(run.run_id, params, !grid);
   const rows = data?.rows || [];
   const total = grid ? gridTotal ?? 0 : data?.total ?? 0;
@@ -141,8 +136,6 @@ export default function BatchData({ run, counts }) {
       { replace: true },
     );
   };
-  const onGridTotal = useCallback((n) => setGridTotal(n), []);
-
   const exportQuery = () => {
     if (grid) return gridQuery.current;
     const [kind, id] = outcome.split(":");
@@ -464,7 +457,7 @@ export default function BatchData({ run, counts }) {
               queryRef={gridQuery}
               resetKey={gridReset}
               onColumnFilters={setColumnFilters}
-              onTotal={onGridTotal}
+              onTotal={setGridTotal}
             />
           </Suspense>
         )}

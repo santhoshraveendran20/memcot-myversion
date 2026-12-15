@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
 import { buildCtx } from "../BusinessSetup/treeModel";
@@ -165,8 +164,8 @@ function SourcesTable({ row, fieldLabel }) {
 
 export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
   const { data: catalog } = useValidationCatalog();
-  const ctxMatch = useMemo(() => (catalog ? buildCtx(catalog, "match") : null), [catalog]);
-  const ctxCot = useMemo(() => (catalog ? buildCtx(catalog, "cot") : null), [catalog]);
+  const ctxMatch = catalog ? buildCtx(catalog, "match") : null;
+  const ctxCot = catalog ? buildCtx(catalog, "cot") : null;
   if (!ctxMatch) return <LoadingSkeleton rows={8} />;
 
   const H = `h${headingLevel}`;

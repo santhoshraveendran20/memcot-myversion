@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Columns3, Eye, Pencil, Plus, Save, Trash2, Undo2, XCircle } from "lucide-react";
 import AppModal from "../../common/AppModal";
@@ -28,14 +28,11 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
   const queryClient = useQueryClient();
   const fieldsQ = useFields();
   const gposQ = useGpos();
-  const fields = useMemo(() => fieldsQ.data || [], [fieldsQ.data]);
+  const fields = fieldsQ.data || [];
 
   const [newGpos, setNewGpos] = useState([]);
-  const gpoNames = useMemo(() => {
-    const names = (gposQ.data || []).map((g) => g.name);
-    newGpos.forEach((g) => !names.some((n) => n.toLowerCase() === g.toLowerCase()) && names.push(g));
-    return names;
-  }, [gposQ.data, newGpos]);
+  const gpoNames = (gposQ.data || []).map((g) => g.name);
+  newGpos.forEach((g) => !gpoNames.some((n) => n.toLowerCase() === g.toLowerCase()) && gpoNames.push(g));
 
   const [gpo, setGpo] = useState("");
   useEffect(() => {

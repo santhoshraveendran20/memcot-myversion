@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, ChevronRight, FileSpreadsheet, FileText, FilterX, Loader2, Search, SearchX } from "lucide-react";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
@@ -70,22 +70,16 @@ export default function ResultsTable({ run, counts }) {
     return () => clearTimeout(t);
   }, [query, q]);
 
-  const filters = useMemo(
-    () => ({ ...viewParams(view), ...(match && { match }), ...(cot && { cot }), ...(q && { q }) }),
-    [view, match, cot, q],
-  );
-  const params = useMemo(() => ({ page, size: PAGE_SIZE, ...filters }), [page, filters]);
+  const filters = { ...viewParams(view), ...(match && { match }), ...(cot && { cot }), ...(q && { q }) };
+  const params = { page, size: PAGE_SIZE, ...filters };
   const { data, isLoading, isError, isFetching, refetch } = useRows(run.run_id, params);
   const rows = data?.rows || [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
 
-  const outcomes = useMemo(
-    () => ({
-      match: Object.fromEntries(counts.match.map((o) => [o.id, o])),
-      cot: Object.fromEntries(counts.cot.map((o) => [o.id, o])),
-    }),
-    [counts],
-  );
+  const outcomes = {
+    match: Object.fromEntries(counts.match.map((o) => [o.id, o])),
+    cot: Object.fromEntries(counts.cot.map((o) => [o.id, o])),
+  };
   const sourceShort = Object.fromEntries(
     (catalog?.sources || []).map((s) => [s.key, s.name.split(" ·")[0].split(" (")[0]]),
   );

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { CornerDownRight, FileSpreadsheet, GitFork, PencilLine, Plus } from "lucide-react";
 import { changeTag, condText, G, layoutTree, outcomeOf, sideShort } from "./treeModel";
 import "./TreeCanvas.css";
 
 export default function TreeCanvas({ tree, ctx, published, selectedId, errorNodes, zoom, readOnly, startText, centerKey, onOpenNode, onMenu }) {
-  const L = useMemo(() => layoutTree(tree), [tree]);
+  const L = layoutTree(tree);
   const scrollRef = useRef(null);
   const startX = L.startX;
 

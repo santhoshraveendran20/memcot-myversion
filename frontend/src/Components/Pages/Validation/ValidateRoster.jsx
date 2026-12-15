@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -80,7 +80,7 @@ export default function ValidateRoster() {
   const detail = runQ.data;
   const run = detail?.run;
 
-  const gpoOptions = useMemo(() => runsQ.data?.gpos || [], [runsQ.data]);
+  const gpoOptions = runsQ.data?.gpos || [];
   const unfinished = (runsQ.data?.runs || []).find(
     (r) => r.created_by === user?.email && ["Uploaded", "Mapped", "Running"].includes(r.status),
   );

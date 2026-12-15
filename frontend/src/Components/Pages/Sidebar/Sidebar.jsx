@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { NavLink } from "react-router-dom";
 import { SidebarData } from "./SidebarData";
@@ -17,29 +17,25 @@ function Sidebar() {
   const [fade, setFade] = useState({ top: false, bottom: false });
   const [tip, setTip] = useState(null);
 
-  const sections = useMemo(
-    () =>
-      SidebarData.map((section) => ({
-        ...section,
-        items: section.items.filter((item) => can(user, item.area)),
-      })).filter((section) => section.items.length > 0),
-    [user],
-  );
+  const sections = SidebarData.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => can(user, item.area)),
+  })).filter((section) => section.items.length > 0);
 
-  const updateFade = useCallback(() => {
+  const updateFade = () => {
     const nav = navRef.current;
     if (!nav) return;
     setFade({
       top: nav.scrollTop > 2,
       bottom: nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2,
     });
-  }, []);
+  };
 
   useEffect(() => {
     updateFade();
     window.addEventListener("resize", updateFade);
     return () => window.removeEventListener("resize", updateFade);
-  }, [updateFade]);
+  }, []);
 
   const showTip = (event, item, group) => {
     if (!isCollapsed || window.matchMedia("(max-width: 991px)").matches) return;
