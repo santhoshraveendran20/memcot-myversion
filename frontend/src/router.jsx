@@ -13,11 +13,6 @@ import NotFound from "./Components/Pages/ErrorPages/NotFound/NotFound";
 import RouteError from "./Components/Pages/ErrorPages/RouteError/RouteError";
 import { AREAS } from "./utils/permissions";
 
-// Route `handle`:
-//   crumb        - page name: last breadcrumb and the browser tab title
-//   section      - sidebar group, shown before it in the breadcrumbs
-//   activeMenuId - id of the matching item in Pages/Sidebar/SidebarData.js
-
 const UsersAccessRouter = [
   {
     path: "/users-access",
@@ -33,7 +28,6 @@ const UsersAccessRouter = [
       },
     ],
   },
-  // Old addresses from earlier designs
   { path: "/user-management", element: <Navigate to="/users-access" replace /> },
   { path: "/role-management", element: <Navigate to="/users-access?tab=roles" replace /> },
   { path: "/role-permissions", element: <Navigate to="/users-access?tab=roles" replace /> },
@@ -105,8 +99,6 @@ const ValidationRouter = [
   },
 ];
 
-// Pages in the menu that are not built yet. When one is built, give it its own
-// router array above (like UsersAccessRouter) and remove it from here.
 const PLACEHOLDER_PAGES = [
   { path: "/dashboard", crumb: "Dashboard", area: AREAS.DASHBOARD, description: "Roster validation at a glance." },
   {
@@ -163,13 +155,11 @@ const PlaceholderRouter = PLACEHOLDER_PAGES.map((page) => ({
 
 export const router = createBrowserRouter(
   [
-    // Public
     {
       path: "/",
       element: <Login />,
     },
 
-    // Signed in
     {
       element: <PrivateRoutes />,
       errorElement: <RouteError />,

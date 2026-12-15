@@ -1,0 +1,136 @@
+.vr-data-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.vr-data-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.vr-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+}
+
+.vr-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vr-seg button:hover {
+  color: var(--heading);
+}
+
+.vr-seg button[aria-pressed="true"] {
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-1);
+  color: var(--heading);
+}
+
+.vr-data {
+  min-width: 1100px;
+}
+
+.vr-data thead th {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.vr-data .vr-col-no {
+  width: 56px;
+}
+
+.vr-data .vr-col-name {
+  width: 190px;
+}
+
+.vr-data .vr-col-tag {
+  width: 150px;
+}
+
+.vr-data .vr-col-cot {
+  width: 140px;
+}
+
+.vr-data .vr-col-out {
+  width: 140px;
+}
+
+.vr-data .vr-col-rule {
+  width: 190px;
+}
+
+.vr-data tbody td,
+.vr-data tbody th {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  vertical-align: top;
+}
+
+.vr-data tbody tr.is-review td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent-orange);
+}
+
+.vr-data .mc-chip {
+  white-space: normal;
+}
+
+.vr-data .vr-col-name .mc-caption {
+  display: block;
+}
+
+.vr-taglink {
+  display: inline-block;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+.vr-taglink:hover .mc-chip {
+  text-decoration: underline;
+}
+
+.vr-one-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+}
+
+.vr-one-pick {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.vr-one-pos {
+  align-self: center;
+}
+
+.vr-one-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}

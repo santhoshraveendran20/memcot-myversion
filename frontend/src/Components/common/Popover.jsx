@@ -5,17 +5,6 @@ import "./common.css";
 const GAP = 6;
 const EDGE = 12;
 
-/**
- * Floating panel under a button: help callouts, the notifications list and the
- * account menu. Closes on an outside click or Escape (focus returns to the
- * button). Rendered into <body>, so a scrolling parent or a dialog never clips it.
- *
- * Props:
- *   anchorRef     - ref of the button it belongs to
- *   align         - "start" (left edges line up) or "end" (right edges line up)
- *   initialFocus  - "first" focuses the first button/link, "panel" the panel itself
- *   onClose       - called when it should close
- */
 export default function Popover({
   anchorRef,
   align = "start",
@@ -33,7 +22,6 @@ export default function Popover({
     onCloseRef.current = onClose;
   }, [onClose]);
 
-  // Place under the anchor; keep it inside the window.
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
     const panel = panelRef.current;
@@ -49,7 +37,6 @@ export default function Popover({
     });
   }, [anchorRef, align]);
 
-  // Move focus into the panel once it is placed.
   const isPlaced = position !== null;
   useEffect(() => {
     if (!isPlaced) return;
@@ -64,8 +51,6 @@ export default function Popover({
       if (panelRef.current?.contains(e.target) || anchorRef.current?.contains(e.target)) return;
       onCloseRef.current();
     };
-    // Escape on keyup, in the capture phase: reactstrap's Modal closes on keyup,
-    // so catching it first closes only the popover, not a dialog behind it.
     const handleKeyUp = (e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();

@@ -1,7 +1,7 @@
 import { Plus } from "lucide-react";
 import { plural } from "./usersAccessData";
+import "./RoleList.css";
 
-/** Left card on the Roles & permissions tab: every role, with its user count. */
 export default function RoleList({ roles, selectedId, canManage, onSelect, onAdd }) {
   return (
     <section className="mc-card ua-role-list-card" aria-labelledby="ua-roles-title">

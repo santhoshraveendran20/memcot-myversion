@@ -11,16 +11,6 @@ import {
   ROLE_NAME_MAX_LENGTH,
 } from "./usersAccessData";
 
-/**
- * Add or edit a role (name + description).
- *
- * Props:
- *   role    - null to add, or the role to edit
- *   roles   - current list, to catch a duplicate name before saving
- *   onClose / onSaved(role)
- *
- * Built-in role names are fixed; only their description can change.
- */
 export default function RoleFormModal({ role, roles, onClose, onSaved }) {
   const isNew = !role;
   const isBuiltIn = !!role?.is_system;
@@ -77,7 +67,6 @@ export default function RoleFormModal({ role, roles, onClose, onSaved }) {
       onSaved(saved);
     } catch (err) {
       setSubmitting(false);
-      // 409 = the name is already taken
       if (errorStatus(err) === 409) {
         setErrors({ name: errorText(err, "A role with this name already exists.") });
         nameRef.current?.focus();

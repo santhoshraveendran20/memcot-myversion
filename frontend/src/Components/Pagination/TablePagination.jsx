@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import "./pagination.css";
 
-// Compact page list with ellipses, e.g. 1 2 3 … 9 10.
 function buildPageNumbers(total, current) {
   if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
   const pages = new Set([1, 2, total - 1, total, current - 1, current, current + 1]);
@@ -16,10 +15,6 @@ function buildPageNumbers(total, current) {
   return out;
 }
 
-/**
- * Previous / page numbers / Next under a client-side paged table.
- * Renders nothing when everything fits on one page.
- */
 export default function TablePagination({ page, totalPages, onPageChange }) {
   if (totalPages <= 1) return null;
 

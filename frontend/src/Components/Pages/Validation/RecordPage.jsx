@@ -8,12 +8,8 @@ import RecordDetail from "./RecordDetail";
 import { useRow, useRun } from "./actions";
 import { errorStatus } from "../../../utils/errorText";
 import { runStatus } from "./validationData";
-import "./validation.css";
+import "./validationShared.css";
 
-/**
- * One record of a batch on its own page (opened in a new tab from the Data tab).
- * View only. Previous and Next step through the batch by row number.
- */
 export default function RecordPage() {
   const { runId, rowNo } = useParams();
   const id = Number(runId) || null;

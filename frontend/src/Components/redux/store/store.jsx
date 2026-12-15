@@ -3,7 +3,6 @@ import { SESSION_EMAIL_KEY } from "../../../api/api";
 import authReducer, { AUTH_USER_KEY } from "../features/auth";
 import sidebarReducer, { SIDEBAR_COLLAPSED_KEY } from "../features/SidebarSlice";
 
-// Restore the session and sidebar state after a page reload.
 const loadPreloadedState = () => {
   const preloaded = {
     sidebar: {
@@ -19,7 +18,6 @@ const loadPreloadedState = () => {
       preloaded.auth = { user, sessionEmail: email, isAuthenticated: true, signOutReason: null };
     }
   } catch {
-    // A damaged value just means the user signs in again.
   }
 
   return preloaded;

@@ -1,8 +1,3 @@
-/* =========================================================================
-   Base: font, sizes, reset and typography shared by every page.
-   Colours are NOT set here — they come from the theme tokens in index.css.
-   ========================================================================= */
-
 :root {
   --font: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -89,7 +84,6 @@ strong {
   border-radius: 4px;
 }
 
-/* lucide-react icons: same stroke as the design; size comes from the `size` prop */
 svg.lucide {
   stroke-width: 1.75;
   flex: none;

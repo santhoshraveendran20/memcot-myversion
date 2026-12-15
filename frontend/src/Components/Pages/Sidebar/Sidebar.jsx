@@ -9,11 +9,6 @@ import logo from "../../../images/logo/memcot-logo.png";
 import logoMark from "../../../images/logo/memcot-mark.png";
 import "./sidebar.css";
 
-/**
- * Left navigation. Shows only the items the user's role may open.
- * Collapsed (desktop): icons only, with a tooltip on hover/focus.
- * Small screens: a drawer opened from the top bar's menu button.
- */
 function Sidebar() {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
@@ -31,7 +26,6 @@ function Sidebar() {
     [user],
   );
 
-  // Soft edge at the top/bottom when the menu is scrolled.
   const updateFade = useCallback(() => {
     const nav = navRef.current;
     if (!nav) return;

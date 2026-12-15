@@ -1,6 +1,3 @@
-// Client-side sorting for small tables.
-// `sort` is { key, direction: "asc" | "desc" } or null (original order).
-
 const compare = (a, b) => {
   if (a == null && b == null) return 0;
   if (a == null) return 1;
@@ -15,7 +12,6 @@ export const sortRows = (rows, sort) => {
   return [...rows].sort((x, y) => compare(x[sort.key], y[sort.key]) * factor);
 };
 
-// Header clicks cycle: ascending → descending → original order.
 export const nextSort = (sort, key) => {
   if (!sort || sort.key !== key) return { key, direction: "asc" };
   if (sort.direction === "asc") return { key, direction: "desc" };

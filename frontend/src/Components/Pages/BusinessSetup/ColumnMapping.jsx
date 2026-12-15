@@ -13,8 +13,8 @@ import { createField, removeField, saveGpoMapping } from "../../../api/businessS
 import { errorText } from "../../../utils/errorText";
 import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
+import "./ColumnMapping.css";
 
-// Column names match ignoring capitals, spaces and punctuation (same as the back end).
 const nameKey = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const filled = (cols) =>
   Object.fromEntries(Object.entries(cols).map(([k, v]) => [k, (v || "").trim()]).filter(([, v]) => v));
@@ -24,22 +24,12 @@ const detailErrors = (err) => {
   return Array.isArray(d?.errors) ? d.errors : [errorText(err, "Please try again.")];
 };
 
-/**
- * Business setup › Column mapping (Version 8 design). For one GPO at a time:
- * which column in its file holds each MemCOT field. Applied automatically when
- * a file from that GPO is uploaded; analysts can still adjust it in step 2.
- * Fields can be added here for client columns MemCOT doesn't know yet (e.g. HIN
- * activeness). Fields and mappings are saved straight away; they are not part
- * of a rules version.
- * Props: canManage, onDirtyChange(bool) so the page can warn before leaving.
- */
 export default function ColumnMapping({ canManage, onDirtyChange }) {
   const queryClient = useQueryClient();
   const fieldsQ = useFields();
   const gposQ = useGpos();
   const fields = useMemo(() => fieldsQ.data || [], [fieldsQ.data]);
 
-  // GPOs typed with "New GPO" that have no saved mapping yet
   const [newGpos, setNewGpos] = useState([]);
   const gpoNames = useMemo(() => {
     const names = (gposQ.data || []).map((g) => g.name);
@@ -55,7 +45,6 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
   const mapQ = useGpoMapping(gpo);
   const saved = mapQ.data;
 
-  // Working copy { field key: column }, loaded once per GPO so refetches don't wipe unsaved edits.
   const [cols, setCols] = useState({});
   const [loadedFor, setLoadedFor] = useState(null);
   useEffect(() => {
@@ -89,7 +78,6 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
   const [pendingGpo, setPendingGpo] = useState(null);
   const [newGpo, setNewGpo] = useState(null);
 
-  // ---------- derived ----------
   const current = filled(cols);
   const idFields = fields.filter((f) => f.requirement === "id");
   const byColumn = {};
@@ -110,7 +98,6 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
   const std = fields.filter((f) => !f.is_custom).length;
   const mapped = fields.filter((f) => current[f.key]).length;
 
-  // ---------- actions ----------
   const refreshFields = () => {
     queryClient.invalidateQueries({ queryKey: ["business-setup", "fields"] });
     queryClient.invalidateQueries({ queryKey: ["business-setup", "catalog"] });
@@ -167,7 +154,6 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
     notify.info("Changes discarded");
   };
 
-  // Adds a field; when a column is given it is mapped too (saved with "Save mapping").
   const addField = async (label, column) => {
     setAdding(true);
     try {
@@ -197,7 +183,6 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
     else setForm({ label: "", column: "" });
   };
 
-  // A column of the last file that isn't mapped: map it to the field it names, or add a field for it.
   const mapFree = async (col) => {
     const match = fields.find((f) => [f.key, f.label, ...f.headers].some((n) => nameKey(n) === nameKey(col)));
     if (match) {
@@ -238,7 +223,6 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
     pickGpo(existing || name);
   };
 
-  // ---------- render ----------
   if (fieldsQ.isLoading || gposQ.isLoading) return <LoadingSkeleton rows={6} />;
   if (fieldsQ.isError || gposQ.isError) {
     return (

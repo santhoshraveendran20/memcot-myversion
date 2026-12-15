@@ -9,11 +9,8 @@ import UserFormModal from "./UserFormModal";
 import { useRoles, useUsers } from "./actions";
 import { STATUS_FILTER_OPTIONS } from "./usersAccessData";
 import { isSuperAdmin, SUPER_ADMIN } from "../../../utils/permissions";
+import "./UsersTab.css";
 
-/**
- * Users tab: totals, search and filters, the users list, and add/edit.
- * Clicking a user's role opens it on the Roles & permissions tab (`onOpenRole`).
- */
 export default function UsersTab({ canManage, onOpenRole }) {
   const { user: currentUser } = useSelector((state) => state.auth);
   const { data, isLoading, isError, refetch } = useUsers();
@@ -24,7 +21,6 @@ export default function UsersTab({ canManage, onOpenRole }) {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
-  // undefined = dialog closed, null = add a user, object = edit that user
   const [editing, setEditing] = useState(undefined);
 
   const filteredUsers = useMemo(() => {
@@ -42,7 +38,6 @@ export default function UsersTab({ canManage, onOpenRole }) {
     ...roles.map((role) => ({ label: role.name, value: role.role_id })),
   ];
 
-  // Only a Super Admin can change a Super Admin's account.
   const canEditUser = (u) =>
     canManage && (isSuperAdmin(currentUser) || u.role_name !== SUPER_ADMIN);
 

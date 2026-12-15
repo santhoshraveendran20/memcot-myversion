@@ -1,0 +1,77 @@
+.vr-drf {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.vr-drf-btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.vr-drf-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vr-drf-btn.is-on {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-drf-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.vr-drf-x:hover {
+  background: var(--bg-hover);
+  color: var(--heading);
+}
+
+.vr-drf-pop {
+  width: 300px;
+}
+
+.vr-drf-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.vr-drf-row .mc-input {
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.vr-drf-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

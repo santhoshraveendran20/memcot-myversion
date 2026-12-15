@@ -8,11 +8,6 @@ const DropdownIndicator = (props) => (
   </SelectParts.DropdownIndicator>
 );
 
-/**
- * Single-choice dropdown (react-select) styled like the V3 select box.
- * Works with plain values instead of option objects:
- *   <SingleSelect inputId="role" options={[{ label, value }]} value="Admin" onChange={setRole} />
- */
 export default function SingleSelect({
   inputId,
   options,

@@ -1,6 +1,3 @@
-// Turns an API error into a sentence for the user.
-// FastAPI sends { detail: "..." }, { detail: [{ msg }] } for validation errors,
-// or { detail: { message, errors } } when a save or publish is refused.
 export const errorText = (err, fallback) => {
   const detail = err?.response?.data?.detail;
   if (typeof detail === "string") return detail;

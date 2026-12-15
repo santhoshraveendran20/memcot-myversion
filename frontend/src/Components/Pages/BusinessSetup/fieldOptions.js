@@ -1,4 +1,3 @@
-// How a value is cleaned before the checks compare it (bs_file_fields.cleanup)
 export const CLEANUPS = [
   ["trim", "Trim spaces"],
   ["upper", "Capital letters"],

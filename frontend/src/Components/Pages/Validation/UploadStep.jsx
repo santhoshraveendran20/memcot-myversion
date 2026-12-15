@@ -4,11 +4,8 @@ import { uploadRoster } from "../../../api/validationApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { ACCEPTED_TYPES, MAX_FILE_MB, MAX_ROWS, fileExtOk, fileSize, plural } from "./validationData";
+import "./UploadStep.css";
 
-/**
- * Step 1: choose the GPO and the roster file, then upload it as a new batch.
- * `gpoOptions` are GPO names used before (suggestions only; any name can be typed).
- */
 export default function UploadStep({ gpoOptions, onUploaded }) {
   const [gpo, setGpo] = useState("");
   const [file, setFile] = useState(null);

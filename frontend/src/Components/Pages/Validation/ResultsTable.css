@@ -1,0 +1,95 @@
+.vr-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vr-filter-label {
+  min-width: 108px;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.vr-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-neutral);
+}
+
+.vr-results {
+  min-width: 1080px;
+}
+
+.vr-results .vr-col-name {
+  width: 22%;
+}
+
+.vr-results .vr-col-id {
+  width: 112px;
+  overflow-wrap: anywhere;
+}
+
+.vr-results .mc-chip {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.vr-results .vr-col-found {
+  width: 19%;
+}
+
+.vr-results .vr-col-out {
+  width: 15%;
+}
+
+.vr-results .vr-col-cot {
+  width: 17%;
+}
+
+.vr-results .vr-col-go {
+  width: 40px;
+  color: var(--text-tertiary);
+}
+
+.vr-results tbody tr.is-flagged td:first-child {
+  box-shadow: inset 4px 0 0 var(--accent-orange);
+}
+
+.vr-results tbody tr.is-open td {
+  background: var(--brand-50);
+}
+
+.vr-results tbody tr:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.vr-found {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.vr-src {
+  display: inline-flex;
+  gap: 4px;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.vr-src b {
+  color: var(--heading);
+}
+
+.vr-export {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}

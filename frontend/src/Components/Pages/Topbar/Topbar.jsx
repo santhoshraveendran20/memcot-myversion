@@ -9,10 +9,6 @@ import "./topbar.css";
 
 const isSmallScreen = () => window.matchMedia("(max-width: 991px)").matches;
 
-/**
- * Top bar: menu button, breadcrumbs (from the route's `handle`), notifications
- * and the account menu.
- */
 function Topbar() {
   const dispatch = useDispatch();
   const { isCollapsed, isMobileOpen } = useSelector((state) => state.sidebar);

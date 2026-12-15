@@ -1,9 +1,6 @@
 import { AREA_NOTES } from "./usersAccessData";
+import "./PermissionMatrix.css";
 
-/**
- * Permission grid: one row per area, one column per action. "—" means the
- * action doesn't apply to that area. `granted` is a Set of keyOf(area, action).
- */
 export default function PermissionMatrix({ roleName, matrix, granted, keyOf, disabled, onToggle }) {
   return (
     <div className="mc-table-wrap">

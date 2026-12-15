@@ -1,0 +1,107 @@
+.bs-card-title {
+  margin: 0;
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bs-node--action {
+  border-color: var(--accent-teal);
+}
+
+.bs-tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-warning);
+  color: var(--text-warning);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.bs-term--ok { border-color: var(--border-success); background: var(--bg-success); color: var(--text-success); }
+.bs-term--warn { border-color: var(--border-warning); background: var(--bg-warning); color: var(--text-warning); }
+.bs-term--err { border-color: var(--border-danger); background: var(--bg-danger); color: var(--text-danger); }
+.bs-term--info { border-color: var(--border-info); background: var(--bg-info); color: var(--text-info); }
+.bs-term--neutral { border-color: var(--border); background: var(--bg-neutral); color: var(--text-neutral); }
+
+.bs-msg-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.bs-self-start {
+  align-self: flex-start;
+}
+
+.bs-danger,
+.bs-danger:hover {
+  color: var(--text-danger) !important;
+}
+
+.bs-savebar {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+  left: calc(var(--sidebar-width) + 24px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  border: 1px solid var(--border-warning);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-2);
+}
+
+.bs-savebar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bs-dot {
+  flex: none;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid;
+  border-radius: 999px;
+}
+
+.bs-dot--ok { border-color: var(--border-success); background: var(--bg-success); }
+.bs-dot--warn { border-color: var(--border-warning); background: var(--bg-warning); }
+.bs-dot--err { border-color: var(--border-danger); background: var(--bg-danger); }
+.bs-dot--info { border-color: var(--border-info); background: var(--bg-info); }
+.bs-dot--neutral { border-color: var(--border); background: var(--bg-neutral); }
+
+.bs-map-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.bs-map-add .mc-field {
+  flex: 1 1 140px;
+}
+
+@media (max-width: 1240px) {
+  .bs-stage.has-ed,
+  .bs-cot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bs-ed {
+    max-height: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .bs-savebar {
+    left: 16px;
+    right: 16px;
+  }
+}

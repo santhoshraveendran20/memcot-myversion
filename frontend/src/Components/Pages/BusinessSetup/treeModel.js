@@ -1,11 +1,3 @@
-// Decision tree helpers for Business setup (Version 7 design): labels, routes, new nodes and layout.
-//
-// A tree is { root, outcomes: [{ id, name, color, kind, desc, builtin }], nodes: { [id]: node } }.
-// Rule node:   { id, type: "rule", name, src, multi, branches: [{ id, name, logic, conds, to }], other: { id: "other", name, to } }
-// Action node: { id, type: "action", name, acts: [{ id, f, from }], note, then: { id: "then", name, to } }
-// A route (to) is { t: "node" | "jump" | "out" | "empty", id }. A side is { s, f, v } with
-// s = "file" | "rec" | "m:<source>" | "value" | "cot".
-
 export const TREE_TABS = [
   {
     id: "match",
@@ -36,7 +28,6 @@ export const exitsOf = (n) => (n.type === "rule" ? [...n.branches, n.other] : [n
 export const exitOf = (n, id) => exitsOf(n).find((b) => b.id === id);
 export const outcomeOf = (tree, id) => tree.outcomes.find((o) => o.id === id);
 
-// Lookups built once from the catalog.
 export const buildCtx = (catalog, treeType) => {
   const sources = Object.fromEntries(catalog.sources.map((s) => [s.key, s]));
   return {
@@ -93,7 +84,6 @@ export const toText = (tree, to) => {
   return n ? `${to.t === "jump" ? "Go to: " : ""}${n.name}` : "Deleted node";
 };
 
-// Nodes a route reaches through "node" links only (the part of the tree it owns).
 export const ownedBy = (tree, id, acc = new Set()) => {
   const n = tree.nodes[id];
   if (!n || acc.has(id)) return acc;
@@ -102,7 +92,6 @@ export const ownedBy = (tree, id, acc = new Set()) => {
   return acc;
 };
 
-// Every node reachable from id through node and jump links.
 export const reachFrom = (tree, id) => {
   const seen = new Set();
   const stack = [id];
@@ -115,7 +104,6 @@ export const reachFrom = (tree, id) => {
   return seen;
 };
 
-// The branch that owns a node ({ n, b }), { root: true } for the root, or null.
 export const ownerOf = (tree, id) => {
   if (tree.root === id) return { root: true };
   for (const n of Object.values(tree.nodes)) for (const b of exitsOf(n)) if (b.to.t === "node" && b.to.id === id) return { n, b };
@@ -157,7 +145,6 @@ export const newAction = (ctx, tree, name, keep) => ({
   then: { id: "then", name: "Then", to: keep || OUT(reviewOutcome(tree)) },
 });
 
-// Same node without the ids the server regenerates, to spot changes against the published version.
 const plain = (n) =>
   JSON.stringify({
     ...n,
@@ -171,8 +158,6 @@ export const changeTag = (node, published) => {
   if (!old) return "New";
   return plain(old) !== plain(node) ? "Changed" : "";
 };
-
-// ---------- Layout (same geometry as the Version 7 chart) ----------
 
 export const G = { W: 280, PW: 184, GAP: 26, VG: 92, PAD: 28 };
 
@@ -231,7 +216,6 @@ export const layoutTree = (tree) => {
   return { items, edges, chips, width, height, startX: PAD + root.w / 2 };
 };
 
-// Starter tree for a version that has no tree of this type yet.
 export const starterTree = (treeType) => ({
   name: treeType === "match" ? "Member match" : "Class of Trade",
   root: null,

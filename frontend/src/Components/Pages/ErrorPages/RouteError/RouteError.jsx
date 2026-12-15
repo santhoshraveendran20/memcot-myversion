@@ -2,10 +2,6 @@ import { useRouteError } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
 import EmptyState from "../../../common/EmptyState";
 
-/**
- * Router error element: a page crashed while rendering. Shown without the app
- * shell, because the shell itself may be what failed.
- */
 export default function RouteError() {
   const error = useRouteError();
   console.error("Page failed to render", error);

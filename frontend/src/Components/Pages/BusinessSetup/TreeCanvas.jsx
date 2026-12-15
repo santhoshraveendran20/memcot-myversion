@@ -1,23 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { CornerDownRight, FileSpreadsheet, GitFork, PencilLine, Plus } from "lucide-react";
 import { changeTag, condText, G, layoutTree, outcomeOf, sideShort } from "./treeModel";
+import "./TreeCanvas.css";
 
-/**
- * The decision tree chart (Version 7 layout): nodes top-down, each branch label
- * on its line, a pill where a route ends, and + to insert or finish a route.
- *
- * Props:
- *   tree, ctx      - the tree being shown and the catalog lookups
- *   published      - the published tree, to tag nodes New or Changed (draft only)
- *   selectedId     - node open in the editor
- *   errorNodes     - Set of node ids that have errors
- *   zoom           - 0.5 to 1.3
- *   readOnly       - no menus or + buttons
- *   startText      - label of the start pill
- *   centerKey      - when it changes, the chart scrolls to centre the start
- *   onOpenNode(id)
- *   onMenu({ mode: "target" | "branch" | "insert", key, anchor })
- */
 export default function TreeCanvas({ tree, ctx, published, selectedId, errorNodes, zoom, readOnly, startText, centerKey, onOpenNode, onMenu }) {
   const L = useMemo(() => layoutTree(tree), [tree]);
   const scrollRef = useRef(null);
@@ -26,8 +11,6 @@ export default function TreeCanvas({ tree, ctx, published, selectedId, errorNode
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollLeft = startX * zoom - el.clientWidth / 2;
-    // Centre only when another tree or version is shown, not on every edit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [centerKey]);
 
   useEffect(() => {

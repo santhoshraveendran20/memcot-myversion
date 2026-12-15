@@ -1,6 +1,5 @@
 import "./common.css";
 
-/** Shimmering placeholder bars shown while a list loads. */
 export default function LoadingSkeleton({ rows = 4 }) {
   return (
     <div className="mc-skeleton-list" aria-busy="true" aria-label="Loading">

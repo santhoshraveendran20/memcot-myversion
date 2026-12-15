@@ -5,17 +5,10 @@ import { logout, updateProfile } from "../redux/features/auth";
 import { getMe } from "../../api/authApi";
 import { notify } from "../../utils/notify";
 
-// Session timeout: sign out after this many minutes with no mouse, keyboard,
-// touch or scroll activity, with a warning one minute before.
 const IDLE_TIMEOUT_MINUTES = 30;
 const IDLE_WARNING_MINUTES = 1;
 const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "touchstart", "scroll"];
 
-/**
- * Guard for every signed-in page. Without a session it sends the user to the
- * sign-in page and remembers where they were going. On load it refreshes the
- * user's role and permissions, so changes made by an admin take effect.
- */
 export default function PrivateRoutes() {
   const dispatch = useDispatch();
   const location = useLocation();
@@ -47,13 +40,11 @@ export default function PrivateRoutes() {
         );
       }, (IDLE_TIMEOUT_MINUTES - IDLE_WARNING_MINUTES) * 60 * 1000);
 
-      // Clearing the session re-renders this guard, which redirects to sign-in.
       idleTimerRef.current = setTimeout(() => {
         dispatch(logout("session-expired"));
       }, IDLE_TIMEOUT_MINUTES * 60 * 1000);
     };
 
-    // mousemove/scroll fire many times a second; re-arm at most once a second.
     const handleActivity = () => {
       const now = Date.now();
       if (now - lastResetRef.current < 1000) return;

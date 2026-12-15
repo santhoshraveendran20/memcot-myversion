@@ -1,0 +1,240 @@
+.bs-chart {
+  overflow: auto;
+  height: 62vh;
+  min-height: 420px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+
+.bs-chart:focus-visible {
+  outline: 2px solid var(--brand-800);
+  outline-offset: 2px;
+}
+
+.bs-canvas {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.bs-svg {
+  position: absolute;
+  inset: 0;
+}
+
+.bs-e {
+  fill: none;
+  stroke: var(--brand-300);
+  stroke-width: 1.6;
+}
+
+.bs-ah {
+  fill: var(--brand-300);
+}
+
+.bs-abs {
+  position: absolute;
+}
+
+.bs-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  border: 1.5px solid var(--brand-800);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--brand-800);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.bs-node {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px 14px 10px;
+  border: 1.5px solid var(--brand-800);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  box-shadow: var(--shadow-1);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bs-node:hover {
+  box-shadow: var(--shadow-2);
+}
+
+.bs-node.has-error {
+  border-color: var(--text-danger);
+}
+
+.bs-node.is-selected {
+  outline: 3px solid var(--accent-orange);
+  outline-offset: 1px;
+}
+
+.bs-node:focus-visible {
+  outline: 3px solid var(--brand-800);
+  outline-offset: 2px;
+}
+
+.bs-node-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 20px;
+  margin-bottom: 4px;
+  color: var(--heading);
+}
+
+.bs-node--action .bs-node-h svg {
+  color: var(--accent-teal);
+}
+
+.bs-node-t {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-node-s {
+  margin-bottom: 4px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-bl {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 20px;
+  font-size: 11.5px;
+}
+
+.bs-bn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-800);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.bs-bt {
+  overflow: hidden;
+  color: var(--text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-bl--multi .bs-bt {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.bs-term {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bs-term span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bs-term:disabled {
+  cursor: default;
+}
+
+.bs-term--jump {
+  border: 2px dashed var(--brand-800);
+  background: var(--bg-secondary);
+  color: var(--brand-800);
+}
+
+.bs-term--empty {
+  border: 1.5px dashed var(--text-tertiary);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.bs-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translateX(-50%);
+}
+
+.bs-chip-lb {
+  max-width: 170px;
+  overflow: hidden;
+  padding: 2px 9px;
+  border: 1px solid var(--brand-300);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--heading);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.bs-chip-lb.is-other {
+  font-style: italic;
+}
+
+.bs-chip-lb:disabled {
+  cursor: default;
+}
+
+.bs-chip-ins {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--brand-300);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--brand-800);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bs-chip-lb:hover:not(:disabled),
+.bs-chip-ins:hover {
+  border-color: var(--brand-800);
+  background: var(--brand-50);
+}

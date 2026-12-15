@@ -1,0 +1,165 @@
+.bs-ed {
+  display: flex;
+  flex-direction: column;
+  max-height: 62vh;
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.bs-ed-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--heading);
+}
+
+.bs-ed-h h3 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.bs-ed-b {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  padding: 16px;
+}
+
+.bs-ed-issues ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.bs-and {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.bs-br {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.bs-br.has-error {
+  border-color: var(--text-danger);
+}
+
+.bs-br--other {
+  background: var(--bg-secondary);
+}
+
+.bs-br legend {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.bs-brh {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.bs-brh .mc-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.bs-logic {
+  flex: 0 1 190px !important;
+}
+
+.bs-brn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: var(--brand-800);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.bs-br-tools {
+  display: flex;
+  gap: 2px;
+}
+
+.bs-cond,
+.bs-act {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 40px 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+}
+
+.bs-cond-lg {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bs-cond-grid,
+.bs-act {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.bs-cond-full {
+  grid-column: 1 / -1;
+}
+
+.bs-pct {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.bs-pct .mc-input {
+  width: 96px;
+}
+
+.bs-cond-rm {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.bs-then {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+.bs-ed-foot {
+  display: flex;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}

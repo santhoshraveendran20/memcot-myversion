@@ -12,8 +12,6 @@ import {
 } from "lucide-react";
 import { AREAS } from "../../../utils/permissions";
 
-// Sidebar menu, grouped into sections. An item shows only when the user's role
-// has View in its `area`. Add a page here and in router.jsx.
 export const SidebarData = [
   {
     items: [

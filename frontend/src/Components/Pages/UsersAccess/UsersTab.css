@@ -1,0 +1,33 @@
+.ua-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.ua-toolbar .mc-field {
+  flex: 1 1 170px;
+  max-width: 260px;
+}
+
+.ua-toolbar .ua-search-field {
+  flex: 2 1 220px;
+  max-width: none;
+}
+
+.ua-search {
+  position: relative;
+}
+
+.ua-search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--text-tertiary);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.ua-search .mc-input {
+  padding-left: 36px;
+}

@@ -27,7 +27,6 @@
   outline: none;
 }
 
-/* Dark layer behind the sidebar drawer on small screens */
 .main-scrim {
   position: fixed;
   inset: 0;

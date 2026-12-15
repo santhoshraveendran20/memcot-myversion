@@ -1,5 +1,3 @@
-// Status → chip colour, shared by every MemCOT list.
-//   <span className={`mc-chip ${STATUS_META[status]?.chip}`}>{status}</span>
 export const STATUS_META = {
   Active: { chip: "mc-chip--ok" },
   Inactive: { chip: "mc-chip--neutral" },

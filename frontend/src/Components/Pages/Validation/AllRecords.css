@@ -1,0 +1,142 @@
+.vr-all {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vr-all-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.vr-all-count {
+  margin: 0;
+  flex: 1 1 360px;
+}
+
+.vr-all-hint {
+  color: var(--text-tertiary);
+}
+
+.vr-diff-key {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-warning);
+  color: var(--text-warning);
+  font-weight: 600;
+}
+
+.vr-all-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vr-grid {
+  position: relative;
+  height: clamp(420px, calc(100vh - 330px), 900px);
+  min-height: 420px;
+}
+
+.vr-all.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  padding: 16px 20px;
+  background: var(--section-main-section);
+}
+
+.vr-all.is-full .vr-grid {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+body.vr-no-scroll {
+  overflow: hidden;
+}
+
+body.vr-no-scroll .mc-page {
+  animation: none;
+  transform: none;
+}
+
+.vr-grid-none {
+  position: absolute;
+  top: 132px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text-secondary);
+  text-align: center;
+  pointer-events: none;
+}
+
+.vr-grid-none b {
+  color: var(--heading);
+}
+
+.vr-grid .ag-header-group-cell.vr-gh--member {
+  background: var(--brand-100);
+  border-top-color: var(--brand-600);
+}
+
+.vr-grid .ag-header-group-cell.vr-gh--outcome {
+  background: var(--bg-success);
+  border-top-color: var(--text-success);
+}
+
+.vr-grid .ag-header-group-cell.vr-gh--file {
+  background: var(--bg-neutral);
+  border-top-color: var(--text-tertiary);
+}
+
+.vr-grid .ag-header-group-cell.vr-gh--source {
+  background: var(--bg-info);
+  border-top-color: var(--accent-teal);
+}
+
+.vr-grid .ag-cell {
+  display: flex;
+  align-items: center;
+}
+
+.vr-grid .ag-cell-wrapper,
+.vr-grid .ag-cell-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vr-grid .vr-row-review .ag-cell[col-id="row_no"] {
+  box-shadow: inset 3px 0 0 var(--accent-orange);
+}
+
+.vr-grid .vr-reclink {
+  max-width: 100%;
+  align-items: center;
+}
+
+.vr-grid .mc-chip {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .vr-grid {
+    height: 70vh;
+  }
+
+  .vr-all.is-full {
+    padding: 8px;
+  }
+}

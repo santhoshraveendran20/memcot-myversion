@@ -3,7 +3,6 @@ import { MapPinOff } from "lucide-react";
 import Layouts from "../../Layouts/Layouts";
 import EmptyState from "../../../common/EmptyState";
 
-/** Unknown address inside the app. */
 export default function NotFound() {
   return (
     <Layouts>

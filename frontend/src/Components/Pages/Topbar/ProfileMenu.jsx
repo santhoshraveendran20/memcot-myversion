@@ -14,7 +14,6 @@ const initialsOf = (name = "") =>
     .map((part) => part[0].toUpperCase())
     .join("");
 
-/** Account button in the top bar: profile info and sign out. */
 export default function ProfileMenu() {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
@@ -30,7 +29,6 @@ export default function ProfileMenu() {
     );
   };
 
-  // PrivateRoutes sends the user to the sign-in page once the session is cleared.
   const handleSignOut = () => {
     dispatch(logout("signed-out"));
   };

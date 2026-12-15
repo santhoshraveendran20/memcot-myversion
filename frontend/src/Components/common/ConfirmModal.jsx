@@ -1,10 +1,6 @@
 import { useState } from "react";
 import AppModal from "./AppModal";
 
-/**
- * Yes/no question before an action, e.g. deleting a role or signing out.
- * `onConfirm` may return a promise; the buttons are disabled until it settles.
- */
 export default function ConfirmModal({
   title,
   message,

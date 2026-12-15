@@ -1,4 +1,3 @@
-// Text for the (?) help buttons. Keep each answer to one or two short sentences.
 export const HELP_TOPICS = {
   signin: {
     title: "Can't sign in?",

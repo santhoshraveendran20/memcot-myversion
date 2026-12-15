@@ -1,0 +1,27 @@
+.bs-outcomes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bs-otbl {
+  table-layout: auto;
+}
+
+.bs-otbl td {
+  vertical-align: middle;
+}
+
+.bs-otbl td:first-child .mc-input {
+  min-width: 170px;
+}
+
+.bs-otbl td:nth-child(4) .mc-input {
+  min-width: 220px;
+}
+
+.bs-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

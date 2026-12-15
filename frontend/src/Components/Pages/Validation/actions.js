@@ -7,7 +7,6 @@ export const useFields = () =>
 export const useValidationCatalog = () =>
   useQuery({ queryKey: ["val-catalog"], queryFn: getCatalog, staleTime: 5 * 60 * 1000 });
 
-// Polls every second while the run is checking rows.
 export const useRun = (runId) =>
   useQuery({
     queryKey: ["val-run", runId],
@@ -42,7 +41,6 @@ export const useRow = (runId, rowNo) =>
     enabled: !!runId && !!rowNo,
   });
 
-// Columns of the All records grid; they change only when the batch is checked again.
 export const useRecordColumns = (runId, status) =>
   useQuery({
     queryKey: ["val-record-columns", runId, status],

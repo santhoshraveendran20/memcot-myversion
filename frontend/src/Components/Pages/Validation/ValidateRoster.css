@@ -1,0 +1,139 @@
+.vr-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vr-stepper-card {
+  padding: 16px 20px;
+}
+
+.vr-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.vr-stepper li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.vr-stepper li + li::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  right: calc(50% + 20px);
+  left: calc(-50% + 20px);
+  height: 2px;
+  background: var(--border);
+}
+
+.vr-stepper li.done + li::before,
+.vr-stepper li.done + li.current::before {
+  background: var(--brand-500);
+}
+
+.vr-dotnum {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
+  font-weight: 700;
+}
+
+.vr-stepper li.current {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-stepper li.current .vr-dotnum {
+  border-color: var(--brand-600);
+  background: var(--brand-600);
+  color: #ffffff;
+}
+
+.vr-stepper li.done {
+  color: var(--text-secondary);
+}
+
+.vr-stepper li.done .vr-dotnum {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+  color: var(--brand-600);
+}
+
+.vr-batchbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  padding: 14px 20px;
+}
+
+.vr-kv {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vr-kv b {
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}
+
+.vr-batchbar-end {
+  margin-left: auto;
+}
+
+.vr-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--border-info);
+  border-radius: var(--radius-lg);
+  background: var(--bg-info);
+}
+
+.vr-resume-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-info);
+}
+
+.vr-resume-text {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vr-resume-text b {
+  color: var(--heading);
+}
+
+.vr-resume-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

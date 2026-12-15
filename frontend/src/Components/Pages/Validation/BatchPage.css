@@ -1,0 +1,101 @@
+.vr-tabs {
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  scrollbar-width: none;
+}
+
+.vr-tabs .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--text-tertiary);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vr-tabs .nav-link:hover {
+  color: var(--heading);
+}
+
+.vr-tabs .nav-link.active {
+  border-bottom-color: var(--brand-800);
+  color: var(--heading);
+}
+
+.vr-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.vr-summary-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vr-breakdown h3 {
+  margin: 0 0 8px;
+  color: var(--heading);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vr-breakdown ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-breakdown li {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(60px, 1fr) 70px 44px;
+  align-items: center;
+  gap: 12px;
+}
+
+.vr-breakdown li .mc-chip {
+  justify-self: start;
+}
+
+.vr-breakdown li b {
+  color: var(--heading);
+  text-align: right;
+}
+
+.vr-breakdown-pct {
+  text-align: right;
+}
+
+.vr-bar {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--border);
+}
+
+.vr-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.vr-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getCatalog, getCotSettings, getGpoMapping, getTree, listFields, listGpos, listVersions } from "../../../api/businessSetupApi";
 
-// sources, fields, operations and Class of Trade values the trees may use (rarely changes)
 export const useCatalog = () => {
   return useQuery({
     queryKey: ["business-setup", "catalog"],
@@ -10,7 +9,6 @@ export const useCatalog = () => {
   });
 };
 
-// every version, newest first, the draft on top
 export const useVersions = () => {
   return useQuery({
     queryKey: ["business-setup", "versions"],
@@ -19,7 +17,6 @@ export const useVersions = () => {
   });
 };
 
-// one tree of one version, with its issues
 export const useTree = (treeType, version, enabled = true) => {
   return useQuery({
     queryKey: ["business-setup", "tree", treeType, version],
@@ -30,7 +27,6 @@ export const useTree = (treeType, version, enabled = true) => {
   });
 };
 
-// Class of Trade value mapping and override settings of one version
 export const useCotSettings = (version, enabled = true) => {
   return useQuery({
     queryKey: ["business-setup", "cot-settings", version],
@@ -41,7 +37,6 @@ export const useCotSettings = (version, enabled = true) => {
   });
 };
 
-// every MemCOT field a GPO file can be mapped to, standard and added
 export const useFields = (enabled = true) => {
   return useQuery({
     queryKey: ["business-setup", "fields"],
@@ -51,7 +46,6 @@ export const useFields = (enabled = true) => {
   });
 };
 
-// GPOs with a saved mapping, plus GPOs already used in a batch
 export const useGpos = (enabled = true) => {
   return useQuery({
     queryKey: ["business-setup", "gpos"],
@@ -61,7 +55,6 @@ export const useGpos = (enabled = true) => {
   });
 };
 
-// the saved column mapping of one GPO, and the columns of its last file
 export const useGpoMapping = (gpo) => {
   return useQuery({
     queryKey: ["business-setup", "mapping", gpo],

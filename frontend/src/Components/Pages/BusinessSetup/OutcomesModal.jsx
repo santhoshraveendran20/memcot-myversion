@@ -2,12 +2,8 @@ import { Plus, Trash2 } from "lucide-react";
 import AppModal from "../../common/AppModal";
 import { EMPTY, exitsOf, newId } from "./treeModel";
 import { notify } from "../../../utils/notify";
+import "./OutcomesModal.css";
 
-/**
- * Outcomes of a tree. Built-in ones can be renamed and recoloured; your own can be
- * added and removed. Every change applies to the draft tree at once.
- * Props: tree, ctx, readOnly, onChange(fn), onClose
- */
 export default function OutcomesModal({ tree, ctx, readOnly, onChange, onClose }) {
   const set = (i, field, value) => onChange((t) => { t.outcomes[i][field] = value; });
 

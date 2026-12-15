@@ -9,10 +9,6 @@ const ICONS = {
   info: Info,
 };
 
-/**
- * One toast message: coloured edge + icon, bold title, optional detail line and
- * a close button. Created through utils/notify.jsx, not used directly.
- */
 export default function ToastMessage({ toast: t, tone, title, message }) {
   const Icon = ICONS[tone];
   return (

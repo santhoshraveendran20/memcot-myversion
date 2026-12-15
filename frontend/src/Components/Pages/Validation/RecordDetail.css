@@ -1,0 +1,104 @@
+.vr-sources tbody td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  vertical-align: top;
+}
+
+.vr-rule {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.vr-sim {
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-rec {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vr-rec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.vr-rec-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vr-rec-name {
+  margin: 0;
+  color: var(--heading);
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vr-rec-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.vr-rec-main,
+.vr-rec-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vr-rec .mc-card-head-titles h3,
+.vr-rec .mc-card-head-titles h4 {
+  margin: 0;
+  color: var(--heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.vr-rec .mc-banner {
+  margin-bottom: 14px;
+}
+
+.vr-rec .vr-details div {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.vr-rec-side .vr-details div {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
+
+.vr-rec-empty {
+  margin: 12px 0 0;
+}
+
+.vr-sources {
+  min-width: 620px;
+}
+
+.vr-sources .vr-col-src {
+  width: 150px;
+}
+
+.vr-sources .vr-col-srcst {
+  width: 134px;
+}
+
+.vr-sources .vr-col-pct {
+  width: 90px;
+}

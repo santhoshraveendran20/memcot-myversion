@@ -1,0 +1,11 @@
+.ua-split {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 991px) {
+  .ua-split {
+    grid-template-columns: 1fr;
+  }
+}

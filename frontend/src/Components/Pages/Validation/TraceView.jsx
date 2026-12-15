@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { condText, isUnary } from "../BusinessSetup/treeModel";
 import { outcomeChip, plural } from "./validationData";
+import "./TraceView.css";
 
 const ORIGIN = { matched: "Matched record", id: "Same ID as the file", file: "GPO file" };
 
@@ -60,7 +61,6 @@ function Route({ to, next, outcomes }) {
   return null;
 }
 
-// The route one record took through a tree: every node, branch and condition.
 export function Trace({ steps, ctx, outcomes, sourceName, fieldLabel }) {
   return (
     <ol className="vr-trace">
@@ -144,7 +144,6 @@ export function Trace({ steps, ctx, outcomes, sourceName, fieldLabel }) {
   );
 }
 
-// Class of Trade from each source, the vote, and the COT tree route.
 export function CotDecision({ cot, ctx, outcomes, sourceName, fieldLabel, collapsed = false }) {
   const steps = <Trace steps={cot.steps} ctx={ctx} outcomes={outcomes} sourceName={sourceName} fieldLabel={fieldLabel} />;
   return (

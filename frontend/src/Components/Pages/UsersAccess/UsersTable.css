@@ -1,0 +1,31 @@
+.ua-users-table {
+  min-width: 980px;
+}
+
+.ua-col-id {
+  width: 10%;
+}
+
+.ua-col-name {
+  width: 15.5%;
+}
+
+.ua-col-email {
+  width: 21.8%;
+}
+
+.ua-col-role {
+  width: 14.5%;
+}
+
+.ua-col-status {
+  width: 13.6%;
+}
+
+.ua-col-last {
+  width: 17.3%;
+}
+
+.ua-col-actions {
+  width: 7.3%;
+}

@@ -5,11 +5,8 @@ import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { useRows } from "./actions";
 import { plural } from "./validationData";
+import "./RunStep.css";
 
-/**
- * Step 3: run the published rules on every ready row. Shows live progress while
- * the batch is running, and the reason if it failed.
- */
 export default function RunStep({ detail, canRun, onStarted, onEditMapping, onRerun }) {
   const { run } = detail;
   const [busy, setBusy] = useState(false);

@@ -25,6 +25,7 @@ import { exportRecords } from "../../../api/validationApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { RESULT_FILTERS, differs, outcomeChip, plural } from "./validationData";
+import "./BatchData.css";
 
 const AllRecords = lazy(() => import("./AllRecords"));
 
@@ -52,12 +53,6 @@ function WhyCell({ row }) {
   return <span className="mc-caption">—</span>;
 }
 
-/**
- * Batch Data tab, view only. All records (default): every record in one wide grid with the GPO file, each data
- * source and the outcome side by side, filters under each heading. Table: one line per record with its result,
- * why it needs review, Class of Trade, outcome and the business rule. One record: step through the same filtered
- * records with every detail. The view is kept in the URL (?view=). Export (Excel or CSV) takes the filters shown.
- */
 export default function BatchData({ run, counts }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const view = VIEWS.some((v) => v.id === searchParams.get("view")) ? searchParams.get("view") : "all";

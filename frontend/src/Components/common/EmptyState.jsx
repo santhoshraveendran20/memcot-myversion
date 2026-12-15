@@ -1,9 +1,5 @@
 import "./common.css";
 
-/**
- * Centered "nothing here" message with an icon, used inside cards and tables.
- *   <EmptyState icon={SearchX} title="No users match" text="…" action={<button…/>} />
- */
 export default function EmptyState({ icon, title, text, action }) {
   const Icon = icon;
   return (

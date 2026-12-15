@@ -16,6 +16,7 @@ import {
   themeQuartz,
 } from "ag-grid-community";
 import { TAG_CHIP, differs, outcomeChip } from "./validationData";
+import "./recordsGrid.css";
 
 ModuleRegistry.registerModules([
   InfiniteRowModelModule,
@@ -55,7 +56,6 @@ const SOURCE_CHIP = { Matched: "mc-chip--ok", "No match": "mc-chip--err", "Not c
 
 export const recordUrl = (runId, rowNo) => `/batches/${runId}/rows/${rowNo}`;
 
-// Grid filter model -> { columnKey: value } for the API.
 export const toFilters = (model) =>
   Object.fromEntries(
     Object.entries(model || {})
@@ -201,7 +201,6 @@ function columnDef(c, group) {
   return def;
 }
 
-// API column groups -> AG Grid column groups. Detail columns open with the arrow in the group header.
 export const buildColumnDefs = (groups) =>
   groups.map((g) => ({
     groupId: g.key,

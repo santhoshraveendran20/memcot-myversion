@@ -8,15 +8,11 @@ import { errorText } from "../../../utils/errorText";
 import { useRecordColumns } from "./actions";
 import { BLOCK_SIZE, GRID_THEME, PAGE_SIZES, buildColumnDefs, hasDetail, toFilters } from "./recordsGrid";
 import { plural } from "./validationData";
+import "./AllRecords.css";
 
 const DEFAULT_COL = { resizable: true };
 const rowClass = (p) => (p.data?.tag === "Needs review" ? "vr-row-review" : undefined);
 
-/**
- * Batch Data > All records: every record in one wide grid. The GPO file, each data source the rules used and the
- * outcome sit side by side; a source value that differs from the file is highlighted. Paging, sorting and the
- * filter under each heading run on the server, so a 50,000-row batch stays fast. Read only.
- */
 export default function AllRecords({ run, result, q, queryRef, resetKey, onColumnFilters, onTotal }) {
   const colsQ = useRecordColumns(run.run_id, run.status);
   const apiRef = useRef(null);

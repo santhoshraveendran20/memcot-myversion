@@ -1,4 +1,3 @@
-// Demo notifications for the bell menu (until the notifications API exists).
 export const DEMO_NOTIFICATIONS = [
   {
     id: 1,

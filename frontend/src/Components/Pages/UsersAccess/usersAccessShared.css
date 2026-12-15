@@ -1,0 +1,21 @@
+.ua-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ua-linkbtn {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--brand-600);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ua-linkbtn:hover {
+  color: var(--heading);
+}

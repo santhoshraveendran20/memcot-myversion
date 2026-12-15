@@ -16,7 +16,8 @@ import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
 import { ACTIONS, AREAS, can } from "../../../utils/permissions";
 import { RUN_STATES, autoShare, plural, runOwner, runStatus } from "./validationData";
-import "./validation.css";
+import "./validationShared.css";
+import "./Batches.css";
 
 const PAGE_SIZE = 25;
 const NOT_CHECKED = ["Uploaded", "Mapped"];
@@ -25,11 +26,6 @@ const NO_DATES = { from: "", to: "" };
 const DEFAULT_SORT = { key: "batch", direction: "desc" };
 const TEXT_SORTS = ["file", "gpo", "user"];
 
-/**
- * Validation history: every batch, newest first. One search box plus a filter
- * under each column, sorting by column, and Export list (Excel or CSV).
- * Selecting a batch opens its page (Summary and Data).
- */
 export default function Batches() {
   const { user } = useSelector((state) => state.auth);
   const canRun = can(user, AREAS.VALIDATION, ACTIONS.RUN);
@@ -92,7 +88,6 @@ export default function Batches() {
     setPage(1);
   };
   const open = (id, tab) => navigate(`/batches/${id}${tab ? `?tab=${tab}` : ""}`);
-  // A checked batch opens on its records; one not checked yet opens on its summary.
   const openBatch = (r) => open(r.run_id, NOT_CHECKED.includes(r.status) ? undefined : "data");
 
   const download = async (format) => {

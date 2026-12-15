@@ -6,10 +6,6 @@ import Topbar from "../Topbar/Topbar";
 import { closeMobileSidebar } from "../../redux/features/SidebarSlice";
 import "./layout.css";
 
-/**
- * App shell for every signed-in page: sidebar + top bar + page content.
- *   return <Layouts> …page… </Layouts>;
- */
 function Layouts({ children }) {
   const dispatch = useDispatch();
   const { isCollapsed, isMobileOpen } = useSelector((state) => state.sidebar);

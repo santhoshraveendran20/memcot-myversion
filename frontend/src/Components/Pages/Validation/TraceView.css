@@ -1,0 +1,140 @@
+.vr-trace {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+}
+
+.vr-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  color: var(--heading);
+}
+
+.vr-step-head .mc-caption {
+  flex-basis: 100%;
+}
+
+.vr-branches,
+.vr-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-branches > li {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+}
+
+.vr-branches > li.is-chosen {
+  border: 1px solid var(--border-success);
+  background: var(--bg-success);
+}
+
+.vr-branch-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.vr-branches > li.is-chosen .vr-branch-head {
+  color: var(--text-success);
+}
+
+.vr-branch-head .mc-caption {
+  font-weight: 400;
+}
+
+.vr-conds {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-conds li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12.5px;
+}
+
+.vr-conds li svg {
+  margin-top: 2px;
+}
+
+.vr-conds li.is-ok svg {
+  color: var(--text-success);
+}
+
+.vr-conds li.is-no svg {
+  color: var(--text-danger);
+}
+
+.vr-cond-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--text);
+}
+
+.vr-cond-values {
+  color: var(--text-tertiary);
+  overflow-wrap: anywhere;
+}
+
+.vr-empty {
+  color: var(--text-tertiary);
+}
+
+.vr-score {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-route {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.vr-cot-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--text-secondary);
+}
+
+.vr-cot-sum b {
+  color: var(--heading);
+}

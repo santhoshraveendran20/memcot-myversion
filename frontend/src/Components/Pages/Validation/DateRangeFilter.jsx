@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { Calendar, X } from "lucide-react";
 import Popover from "../../common/Popover";
+import "./DateRangeFilter.css";
 
 const short = (d) => format(parseISO(d), "MMM d");
 
@@ -12,10 +13,6 @@ const rangeText = ({ from, to }) => {
   return "Any date";
 };
 
-/**
- * Compact date-range filter for a table's filter row: one button that opens
- * From and To in a small popover. value / onChange: { from, to } as "yyyy-mm-dd".
- */
 export default function DateRangeFilter({ id, label, value, onChange }) {
   const buttonRef = useRef(null);
   const [open, setOpen] = useState(false);

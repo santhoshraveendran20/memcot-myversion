@@ -13,10 +13,8 @@ import { APP_VERSION } from "../../../config/env";
 import logoOnDark from "../../../images/logo/memcot-logo-on-dark.png";
 import "./login.css";
 
-// Remembers the last email typed on this computer, to save retyping.
 const LAST_EMAIL_KEY = "memcot_last_email";
 
-// Messages shown above the sign-in form after signing out or a timeout.
 const NOTICES = {
   "signed-out": {
     tone: "info",
@@ -50,10 +48,6 @@ const STEPS = [
   },
 ];
 
-/**
- * Sign-in page. Until Microsoft sign-in (Entra ID) is connected, people sign in
- * with the work email of an active MemCOT user.
- */
 export default function Login() {
   const dispatch = useDispatch();
   const location = useLocation();
@@ -63,7 +57,6 @@ export default function Login() {
   const [error, setError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
 
-  // Signed in (now, or already): go to the page they asked for, else Dashboard.
   if (sessionEmail) {
     return <Navigate to={location.state?.from || "/dashboard"} replace />;
   }
@@ -81,7 +74,6 @@ export default function Login() {
     try {
       const me = await startSession(value);
       localStorage.setItem(LAST_EMAIL_KEY, value);
-      // Storing the session re-renders this page, which then redirects (above).
       dispatch(setCredentials(me));
       notify.success(`Signed in as ${me.name}`, `${me.role_name} · SRM Tech`);
     } catch (err) {

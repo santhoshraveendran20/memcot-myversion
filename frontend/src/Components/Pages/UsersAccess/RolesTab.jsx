@@ -12,20 +12,11 @@ import { deleteRole } from "../../../api/roleApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { plural } from "./usersAccessData";
+import "./RolesTab.css";
 
-/**
- * Roles & permissions tab: role list on the left, the selected role's
- * permission grid on the right. Add, edit and delete roles here.
- *
- * Props:
- *   selectedRoleId   - from the URL; defaults to the first editable role
- *   onSelectRole     - asks the page to switch role (it guards unsaved changes)
- *   onUnsavedChange  - reports the role name with unsaved changes, or null
- */
 export default function RolesTab({ canManage, selectedRoleId, onSelectRole, onUnsavedChange }) {
   const queryClient = useQueryClient();
   const { data: roles = [], isLoading, isError, refetch } = useRoles();
-  // undefined = dialog closed, null = add a role, object = edit that role
   const [editing, setEditing] = useState(undefined);
   const [deleting, setDeleting] = useState(null);
 
@@ -34,7 +25,6 @@ export default function RolesTab({ canManage, selectedRoleId, onSelectRole, onUn
     roles.find((r) => !r.is_locked) ||
     roles[0];
 
-  // Nothing is unsaved once this tab closes.
   useEffect(() => () => onUnsavedChange(null), [onUnsavedChange]);
 
   const refreshAll = () => {
@@ -62,7 +52,6 @@ export default function RolesTab({ canManage, selectedRoleId, onSelectRole, onUn
     try {
       await deleteRole(deleting.role_id);
       notify.success(`${deleting.name} deleted`);
-      // Drop it from the list straight away, so nothing asks for the deleted role again.
       queryClient.setQueryData(["roles"], (old = []) => old.filter((r) => r.role_id !== deleting.role_id));
       queryClient.removeQueries({ queryKey: ["role-permissions", deleting.role_id] });
       setDeleting(null);
@@ -116,7 +105,6 @@ export default function RolesTab({ canManage, selectedRoleId, onSelectRole, onUn
         onAdd={() => setEditing(null)}
       />
 
-      {/* key: switching role starts from that role's saved permissions */}
       <RoleEditor
         key={selected.role_id}
         role={selected}

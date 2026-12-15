@@ -1,0 +1,66 @@
+.vr-upload {
+  max-width: 860px;
+}
+
+.vr-gpo-field {
+  max-width: 360px;
+}
+
+.vr-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 2px dashed var(--brand-300);
+  border-radius: var(--radius-lg);
+  background: var(--brand-50);
+  text-align: center;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.vr-drop.is-over {
+  border-color: var(--brand-600);
+  background: var(--brand-100);
+}
+
+.vr-drop b {
+  color: var(--heading);
+}
+
+.vr-drop-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--brand-600);
+}
+
+.vr-filecard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-success);
+  border-radius: var(--radius);
+  background: var(--bg-success);
+}
+
+.vr-filecard-icon {
+  color: var(--text-success);
+}
+
+.vr-filecard-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.vr-filecard-text b {
+  color: var(--heading);
+  overflow-wrap: anywhere;
+}

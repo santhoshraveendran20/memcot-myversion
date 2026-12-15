@@ -5,12 +5,6 @@ import { updateField } from "../../../api/businessSetupApi";
 import { errorText } from "../../../utils/errorText";
 import { CLEANUPS } from "./fieldOptions";
 
-/**
- * Edit one MemCOT field: name, clean-up and the other column names it is
- * matched by. Added fields can also be made required; standard fields keep
- * their requirement. Saved straight away (fields are not part of a rules version).
- * Props: field (from GET /business-setup/fields), onClose, onSaved(savedField)
- */
 export default function FieldModal({ field, onClose, onSaved }) {
   const [form, setForm] = useState({
     label: field.label,

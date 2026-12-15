@@ -3,10 +3,6 @@ import { CircleHelp, X } from "lucide-react";
 import Popover from "./Popover";
 import { HELP_TOPICS } from "./helpTopics";
 
-/**
- * Small (?) button that opens a short explanation.
- *   <HelpButton topic="perms" />   — topics live in helpTopics.js
- */
 export default function HelpButton({ topic }) {
   const { title, text } = HELP_TOPICS[topic];
   const [open, setOpen] = useState(false);
@@ -25,7 +21,6 @@ export default function HelpButton({ topic }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={(e) => {
-          // Stops a surrounding <label> from moving focus to its field.
           e.preventDefault();
           setOpen((prev) => !prev);
         }}

@@ -3,7 +3,6 @@ import { RouterProvider } from "react-router-dom";
 import toast, { Toaster, useToasterStore } from "react-hot-toast";
 import router from "./router";
 
-// The design shows at most three messages at once; older ones are dismissed.
 const MAX_VISIBLE_TOASTS = 3;
 
 function App() {
@@ -18,7 +17,7 @@ function App() {
 
   return (
     <>
-      {/* Messages are rendered by utils/notify.jsx (title + optional detail). */}
+
       <Toaster
         position="top-right"
         reverseOrder

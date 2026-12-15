@@ -1,6 +1,3 @@
-// Access checks. The signed-in user comes from /auth/me with the list of
-// { area, action } pairs their role allows; Super Admin always has everything.
-
 export const SUPER_ADMIN = "Super Admin";
 
 export const AREAS = {

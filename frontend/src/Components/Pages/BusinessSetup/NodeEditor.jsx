@@ -1,19 +1,7 @@
 import { ChevronDown, ChevronUp, GitFork, PencilLine, Plus, Trash2, X } from "lucide-react";
 import { defaultCond, isUnary, newId, OUT, recFieldLabel, sideLabel, toText, usesPct } from "./treeModel";
+import "./NodeEditor.css";
 
-/**
- * Editor for one node, beside the chart. Every change applies to the draft tree
- * at once (the page saves it with "Save draft").
- *
- * Props:
- *   tree, ctx, nodeId
- *   readOnly
- *   issues          - this node's issues from the last save
- *   onChange(fn)    - fn(treeCopy) changes the draft tree
- *   onDeleteNode(id)
- *   onDeleteBranch(nodeId, index)
- *   onClose
- */
 export default function NodeEditor({ tree, ctx, nodeId, readOnly, issues, onChange, onDeleteNode, onDeleteBranch, onClose }) {
   const n = tree.nodes[nodeId];
   if (!n) return null;

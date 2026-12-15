@@ -1,7 +1,3 @@
-// One shared react-select style, built only from theme variables (index.css),
-// so every dropdown looks the same and follows the theme.
-// Used through Components/Select/SingleSelect.jsx.
-
 const borderColor = (state, hasError) => {
   if (hasError) return "var(--text-danger)";
   if (state.isFocused) return "var(--input-border-active)";

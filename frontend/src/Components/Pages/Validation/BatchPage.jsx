@@ -16,7 +16,8 @@ import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
 import { ACTIONS, AREAS, can } from "../../../utils/permissions";
 import { isMine, outcomeChip, plural, runOwner, runStatus } from "./validationData";
-import "./validation.css";
+import "./validationShared.css";
+import "./BatchPage.css";
 
 const TABS = [
   { id: "summary", label: "Summary", icon: Info },
@@ -179,11 +180,6 @@ function SummaryTab({ detail, onOpenData, onExport, exporting }) {
   );
 }
 
-/**
- * One batch from Validation history, view only: Summary (counts and details)
- * and Data (every record as a table or one at a time, export). The tab is kept
- * in the URL (?tab=data).
- */
 export default function BatchPage() {
   const { user } = useSelector((state) => state.auth);
   const canRun = can(user, AREAS.VALIDATION, ACTIONS.RUN);

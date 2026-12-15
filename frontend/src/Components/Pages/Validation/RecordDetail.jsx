@@ -5,6 +5,7 @@ import { buildCtx } from "../BusinessSetup/treeModel";
 import { useValidationCatalog } from "./actions";
 import { CotDecision, Outcome, Trace } from "./TraceView";
 import { TAG_CHIP, differs, plural, scoreBand } from "./validationData";
+import "./RecordDetail.css";
 
 const SOURCE_CHIP = {
   Matched: "mc-chip--ok",
@@ -162,11 +163,6 @@ function SourcesTable({ row, fieldLabel }) {
   );
 }
 
-/**
- * Everything about one record: the decision and why, what each source returned,
- * the GPO file values, Class of Trade, and the route through the decision tree.
- * Used by the record page (new tab) and the Data tab's One record view.
- */
 export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
   const { data: catalog } = useValidationCatalog();
   const ctxMatch = useMemo(() => (catalog ? buildCtx(catalog, "match") : null), [catalog]);

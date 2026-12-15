@@ -9,6 +9,7 @@ import { exportRows } from "../../../api/validationApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { SOURCE_ORDER, differs, outcomeChip, plural } from "./validationData";
+import "./ResultsTable.css";
 
 const PAGE_SIZE = 50;
 
@@ -20,7 +21,6 @@ const VIEWS = [
   { id: "Error", label: "Errors" },
 ];
 
-// One row of outcome buttons with counts; selecting one again clears it.
 function OutcomeFilter({ label, list, value, onPick }) {
   return (
     <div className="vr-filter-group" role="group" aria-label={`Filter by ${label}`}>
@@ -49,11 +49,6 @@ const viewParams = (view) => {
   return {};
 };
 
-/**
- * Every record of a batch with what the rules decided: outcome filters, search,
- * paging, a side panel per row, and export of the records shown (Excel or CSV).
- * Used by the Review step and the batch Data tab.
- */
 export default function ResultsTable({ run, counts }) {
   const [view, setView] = useState("all");
   const [match, setMatch] = useState("");

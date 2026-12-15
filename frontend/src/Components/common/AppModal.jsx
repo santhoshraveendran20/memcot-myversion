@@ -3,21 +3,6 @@ import { Modal } from "reactstrap";
 import { X } from "lucide-react";
 import "./common.css";
 
-/**
- * Dialog frame used by every MemCOT dialog: title bar with a close button,
- * scrolling body and right-aligned footer buttons. Built on reactstrap's Modal
- * (focus return, Escape and backdrop click come from it).
- *
- * Mount it only while it should be visible:
- *   {showForm && <UserFormModal onClose={…} />}
- *
- * Props:
- *   title    - dialog heading
- *   footer   - buttons shown bottom-right
- *   wide     - 760px instead of 560px
- *   busy     - blocks closing while a request is running
- *   onClose  - called by the X button, Escape and backdrop click
- */
 export default function AppModal({ title, footer, wide = false, busy = false, onClose, children }) {
   const titleId = useId();
   const handleClose = busy ? undefined : onClose;

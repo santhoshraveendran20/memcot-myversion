@@ -1,0 +1,71 @@
+.vr-batches {
+  min-width: 1100px;
+}
+
+.vr-batches .vr-col-file .vr-name {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.vr-batches thead th {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.vr-batches .vr-col-batch {
+  width: 64px;
+}
+
+.vr-batches .vr-col-gpo {
+  width: 110px;
+}
+
+.vr-batches .vr-col-type {
+  width: 94px;
+}
+
+.vr-batches .vr-col-user {
+  width: 150px;
+}
+
+.vr-batches .vr-col-when {
+  width: 124px;
+  white-space: pre-line;
+}
+
+.vr-batches .vr-col-num {
+  width: 92px;
+}
+
+.vr-batches .vr-col-status {
+  width: 140px;
+}
+
+.vr-batches .vr-col-act {
+  width: 56px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.vr-icon-btn {
+  min-width: 36px;
+  padding: 0 8px;
+}
+
+.vr-batches .vr-filter-row td {
+  padding-top: 6px;
+  padding-bottom: 8px;
+  background: var(--bg-primary);
+  vertical-align: top;
+}
+
+.vr-colfilter.mc-input {
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.vr-cell-state {
+  padding: 24px 16px;
+  white-space: normal;
+}

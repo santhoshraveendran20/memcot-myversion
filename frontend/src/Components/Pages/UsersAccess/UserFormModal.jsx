@@ -10,19 +10,6 @@ import { notify } from "../../../utils/notify";
 import { isSuperAdmin, SUPER_ADMIN } from "../../../utils/permissions";
 import { USER_STATUS } from "./usersAccessData";
 
-/**
- * Add or edit a user.
- *
- * Props:
- *   user        - null to add, or the user to edit
- *   roles       - roles for the dropdown
- *   users       - current list, to catch a duplicate email before saving
- *   currentUser - the signed-in user (nobody can change their own role or status)
- *   onClose / onSaved
- *
- * Email can't be changed after adding: it links to the person's Microsoft account.
- * Only a Super Admin can give the Super Admin role.
- */
 export default function UserFormModal({ user, roles, users, currentUser, onClose, onSaved }) {
   const isNew = !user;
   const isSelf = !isNew && user.user_id === currentUser?.user_id;
@@ -109,7 +96,6 @@ export default function UserFormModal({ user, roles, users, currentUser, onClose
       onSaved();
     } catch (err) {
       setSubmitting(false);
-      // 409 = the email is already taken (someone added it meanwhile)
       if (errorStatus(err) === 409) {
         setErrors({ email: errorText(err, "A user with this email already exists.") });
         emailRef.current?.focus();

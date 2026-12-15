@@ -2,12 +2,8 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import FieldError from "../../common/FieldError";
 import { notify } from "../../../utils/notify";
+import "./CotExtras.css";
 
-/**
- * Beside the Class of Trade tree: value mapping (a source's own names to MemCOT
- * classes) and what happens when an analyst changes the Class of Trade.
- * Props: settings { reason, approval, map }, ctx, readOnly, onChange(nextSettings)
- */
 export default function CotExtras({ settings, ctx, readOnly, onChange }) {
   const sources = ctx.cotValues.filter((c) => c.is_source);
   const srcName = (k) => sources.find((s) => s.key === k)?.short.replace(" COT", "") || k;

@@ -5,6 +5,7 @@ import { STATUS_META } from "../../common/statusMeta";
 import { formatDateTime } from "../../../utils/formatDate";
 import { nextSort, sortRows } from "../../../utils/sortRows";
 import { PAGE_SIZE } from "./usersAccessData";
+import "./UsersTable.css";
 
 const COLUMNS = [
   { key: "user_id", label: "User ID" },
@@ -15,10 +16,6 @@ const COLUMNS = [
   { key: "last_sign_in", label: "Last sign-in" },
 ];
 
-/**
- * Users list: sortable columns, 10 per page. The role name opens that role's
- * permissions; Edit (or clicking the row) opens the user dialog.
- */
 export default function UsersTable({ users, showActions, canEditUser, onEdit, onOpenRole }) {
   const [sort, setSort] = useState(null);
   const [page, setPage] = useState(1);

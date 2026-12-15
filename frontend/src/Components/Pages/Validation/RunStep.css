@@ -1,0 +1,37 @@
+.vr-lead {
+  max-width: 78ch;
+  color: var(--text-secondary);
+}
+
+.vr-progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-primary);
+}
+
+.vr-progress-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--heading);
+}
+
+.vr-progress {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--brand-100);
+}
+
+.vr-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-600);
+  transition: width 0.4s ease;
+}

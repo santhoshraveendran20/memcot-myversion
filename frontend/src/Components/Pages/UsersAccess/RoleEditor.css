@@ -1,0 +1,67 @@
+.ua-role-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.ua-retry {
+  align-self: flex-start;
+}
+
+.ua-legend {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.ua-legend-row {
+  display: contents;
+}
+
+.ua-legend dt {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+
+.ua-legend dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ua-savebar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1 / -1;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--brand-800);
+  box-shadow: var(--shadow-2);
+  color: #ffffff;
+  animation: mc-page-in 0.2s ease both;
+}
+
+.ua-savebar-text {
+  flex: 1;
+}
+
+.ua-savebar-discard {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #ffffff;
+}
+
+.ua-savebar-discard:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.ua-savebar-save {
+  background: #ffffff;
+  color: var(--brand-800);
+}

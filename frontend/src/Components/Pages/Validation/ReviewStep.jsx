@@ -5,10 +5,6 @@ import HelpButton from "../../common/HelpButton";
 import ConfirmModal from "../../common/ConfirmModal";
 import ResultsTable from "./ResultsTable";
 
-/**
- * Step 4: KPIs for the batch, then every record with what the rules decided
- * (filters, search, side panel and export come from ResultsTable).
- */
 export default function ReviewStep({ detail, canRun, onRerun }) {
   const { run, counts } = detail;
   const [confirmRerun, setConfirmRerun] = useState(false);

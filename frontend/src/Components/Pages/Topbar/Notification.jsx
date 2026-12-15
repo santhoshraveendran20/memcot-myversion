@@ -8,7 +8,6 @@ import { notify } from "../../../utils/notify";
 
 const TONE_ICONS = { warn: AlertCircle, err: XCircle, ok: CheckCircle2 };
 
-/** Bell button with the unread count and the notifications list. */
 export default function Notification() {
   const navigate = useNavigate();
   const buttonRef = useRef(null);

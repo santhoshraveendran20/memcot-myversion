@@ -13,15 +13,11 @@ import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { ACTIONS } from "../../../utils/permissions";
 import { PERMISSION_LEGEND, plural } from "./usersAccessData";
+import "./RoleEditor.css";
 
 const keyOf = (area, action) => `${area}|${action}`;
 const sameSet = (a, b) => a.size === b.size && [...a].every((x) => b.has(x));
 
-/**
- * Right card on the Roles & permissions tab: the selected role's details and
- * its permission grid, plus the "unsaved changes" bar. Ticks are kept as a
- * draft until Save; Super Admin is shown locked with everything on.
- */
 export default function RoleEditor({ role, canManage, onEdit, onDelete, onUnsavedChange }) {
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
@@ -78,7 +74,6 @@ export default function RoleEditor({ role, canManage, onEdit, onDelete, onUnsave
       setDraft(null);
       setConfirmSave(false);
       notify.success("Permissions saved");
-      // Your own role changed: refresh what the menus and pages allow.
       if (user?.role_id === role.role_id) dispatch(updateProfile(await getMe()));
     } catch (err) {
       notify.error("Couldn't save permissions", errorText(err, "Please try again."));

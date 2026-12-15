@@ -4,7 +4,6 @@ import { LayoutDashboard, Lock } from "lucide-react";
 import Layouts from "../../Layouts/Layouts";
 import EmptyState from "../../../common/EmptyState";
 
-/** Shown when the user's role can't open a page (inside the app shell). */
 export default function AccessDenied() {
   const { user } = useSelector((state) => state.auth);
   const page = useMatches().findLast((match) => match.handle?.crumb)?.handle.crumb;
