@@ -21,9 +21,11 @@ def get_fields(user=Depends(utils.validation_viewer)):
 
 
 @router.post("/runs", status_code=201)
-async def create_run(file: UploadFile = File(...), gpo: str | None = Form(default=None), user=Depends(utils.validation_runner)):
+async def create_run(file: UploadFile = File(...), gpo: str | None = Form(default=None),
+                     mode: Literal["Validate all", "Step by step"] = Form(default="Validate all"),
+                     user=Depends(utils.validation_runner)):
     content = await file.read(utils.MAX_FILE_BYTES + 1)
-    return await run_in_threadpool(utils.create_run, file.filename, content, gpo, user)
+    return await run_in_threadpool(utils.create_run, file.filename, content, gpo, user, mode)
 
 
 RunSort = Literal["batch", "file", "gpo", "user", "date", "rows"]
@@ -32,8 +34,15 @@ RunState = Literal["In progress", "Needs review", "Completed", "Failed"]
 
 def run_filters(q: str | None = Query(None, max_length=100), status: RunState | None = None, batch: int | None = Query(None, ge=1),
                 file: str | None = Query(None, max_length=100), gpo: str | None = Query(None, max_length=60),
-                started_by: str | None = Query(None, max_length=100), date_from: date | None = None, date_to: date | None = None):
-    return utils.RunFilters(q=q, state=status, batch=batch, file=file, gpo=gpo, user=started_by, date_from=date_from, date_to=date_to)
+                started_by: str | None = Query(None, max_length=100),
+                validation: Literal["Member", "Relationship"] | None = None,
+                mode: Literal["Validate all", "Step by step"] | None = None,
+                run_type: Literal["Ad hoc", "Scheduled"] | None = None,
+                min_rows: int | None = Query(None, ge=0, le=50000), min_auto: int | None = Query(None, ge=0, le=100),
+                date_from: date | None = None, date_to: date | None = None):
+    return utils.RunFilters(q=q, state=status, batch=batch, file=file, gpo=gpo, user=started_by,
+                            validation_type=validation, run_mode=mode, run_type=run_type,
+                            min_rows=min_rows, min_auto=min_auto, date_from=date_from, date_to=date_to)
 
 
 @router.get("/runs")

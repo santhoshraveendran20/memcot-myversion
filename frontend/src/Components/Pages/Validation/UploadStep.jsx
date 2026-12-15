@@ -3,11 +3,12 @@ import { ArrowRight, FileCheck2, FileSpreadsheet, FolderOpen, Loader2, Trash2, X
 import { uploadRoster } from "../../../api/validationApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
-import { ACCEPTED_TYPES, MAX_FILE_MB, MAX_ROWS, fileExtOk, fileSize, plural } from "./validationData";
+import { ACCEPTED_TYPES, MAX_FILE_MB, MAX_ROWS, RUN_MODES, fileExtOk, fileSize, plural } from "./validationData";
 import "./UploadStep.css";
 
 export default function UploadStep({ gpoOptions, onUploaded }) {
   const [gpo, setGpo] = useState("");
+  const [mode, setMode] = useState(RUN_MODES[0].value);
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState(null);
   const [gpoError, setGpoError] = useState("");
@@ -55,7 +56,7 @@ export default function UploadStep({ gpoOptions, onUploaded }) {
     }
     setBusy(true);
     try {
-      const res = await uploadRoster(file, gpo.trim());
+      const res = await uploadRoster(file, gpo.trim(), mode);
       const problems = res.mapping_problems.length;
       const how = res.saved_mapping ? `The saved ${res.run.gpo} column mapping was applied. ` : "";
       notify.success(
@@ -80,7 +81,8 @@ export default function UploadStep({ gpoOptions, onUploaded }) {
           </div>
         </div>
         <div className="mc-card-body vr-upload">
-          <div className="mc-field vr-gpo-field">
+          <div className="vr-upload-top">
+            <div className="mc-field vr-gpo-field">
             <label className="mc-field-label" htmlFor="vr-gpo">
               GPO that sent the file <span className="mc-req">*</span>
             </label>
@@ -110,6 +112,30 @@ export default function UploadStep({ gpoOptions, onUploaded }) {
             ) : (
               <span className="mc-hint" id="vr-gpo-hint">The column mapping saved for this GPO in Business setup is applied for you, or the one used last time.</span>
             )}
+          </div>
+
+          <fieldset className="mc-field vr-mode-field">
+            <legend className="mc-field-label">Validation type</legend>
+            <div className="vr-mode-options">
+              {RUN_MODES.map((m) => (
+                <label key={m.value} className={`vr-mode-opt ${mode === m.value ? "is-selected" : ""}`}>
+                  <input
+                    type="radio"
+                    name="vr-mode"
+                    value={m.value}
+                    checked={mode === m.value}
+                    disabled={busy}
+                    onChange={() => setMode(m.value)}
+                  />
+                  <span className="vr-mode-radio" aria-hidden="true" />
+                  <span className="vr-mode-text">
+                    <b>{m.title}</b>
+                    <span className="mc-caption">{m.text}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           </div>
 
           <div className="mc-field">

@@ -716,7 +716,9 @@ def fetch_run(cur, run_id):
 
 
 def run_out(r):
-    return {"run_id": r["run_id"], "file_name": r["file_name"], "gpo": r["gpo"], "status": r["status"], "version_no": r["version_no"],
+    return {"run_id": r["run_id"], "file_name": r["file_name"], "gpo": r["gpo"],
+            "validation_type": r["validation_type"], "run_mode": r["run_mode"], "run_type": r["run_type"],
+            "status": r["status"], "version_no": r["version_no"],
             "total_rows": r["total_rows"], "ready_rows": r["ready_rows"], "skipped_rows": r["skipped_rows"],
             "processed_rows": r["processed_rows"], "error_rows": r["error_rows"], "rerun_of": r["rerun_of"], "error": r["error"],
             "columns": jload(r["file_columns"]) or [], "mapping": jload(r["mapping"]) or {}, "created_by": r["created_by"],
@@ -732,13 +734,14 @@ def get_fields():
         return fields_out(file_fields(cur))
 
 
-def create_run(file_name, content, gpo, actor):
+def create_run(file_name, content, gpo, actor, mode="Validate all"):
     if not content:
         raise HTTPException(422, "The file is empty.")
     if len(content) > MAX_FILE_BYTES:
         raise HTTPException(413, f"The file is larger than {MAX_FILE_BYTES // (1024 * 1024)} MB.")
     headers, rows = parse_upload(file_name, content)
     gpo = (gpo or "").strip()[:60] or None
+    mode = mode if mode in ("Validate all", "Step by step") else "Validate all"
     with db_cursor() as cur:
         fields = file_fields(cur)
         previous, saved = {}, {}
@@ -750,9 +753,9 @@ def create_run(file_name, content, gpo, actor):
             saved = saved_gpo_mapping(cur, gpo, fields)
             previous = {**((jload(last["mapping"]) or {}) if last else {}), **saved}
         mapping = suggest_mapping(headers, fields, previous)
-        cur.execute("""INSERT INTO val_runs (file_name, gpo, status, file_columns, mapping, total_rows, created_by)
-                       VALUES (%s, %s, 'Uploaded', %s, %s, %s, %s)""",
-                    ((file_name or "upload")[:255], gpo, jdump(headers), jdump(mapping), len(rows), actor["email"]))
+        cur.execute("""INSERT INTO val_runs (file_name, gpo, run_mode, status, file_columns, mapping, total_rows, created_by)
+                       VALUES (%s, %s, %s, 'Uploaded', %s, %s, %s, %s)""",
+                    ((file_name or "upload")[:255], gpo, mode, jdump(headers), jdump(mapping), len(rows), actor["email"]))
         run_id = cur.lastrowid
         for i in range(0, len(rows), 1000):
             cur.executemany("INSERT INTO val_rows (run_id, row_no, raw_data) VALUES (%s, %s, %s)",
@@ -815,8 +818,8 @@ def rerun(run_id, actor):
         if run["status"] not in ("Done", "Failed"):
             raise HTTPException(409, "Only a finished or failed run can be checked again.")
         find_version(cur, "active")
-        cur.execute("""INSERT INTO val_runs (file_name, gpo, status, file_columns, mapping, total_rows, ready_rows, skipped_rows, rerun_of, created_by)
-                       SELECT file_name, gpo, 'Mapped', file_columns, mapping, total_rows, ready_rows, skipped_rows, run_id, %s
+        cur.execute("""INSERT INTO val_runs (file_name, gpo, validation_type, run_mode, run_type, status, file_columns, mapping, total_rows, ready_rows, skipped_rows, rerun_of, created_by)
+                       SELECT file_name, gpo, validation_type, run_mode, run_type, 'Mapped', file_columns, mapping, total_rows, ready_rows, skipped_rows, run_id, %s
                        FROM val_runs WHERE run_id = %s""", (actor["email"], run_id))
         new_id = cur.lastrowid
         cur.execute("""INSERT INTO val_rows (run_id, row_no, raw_data, input_data, status, skip_reason)
@@ -923,6 +926,11 @@ class RunFilters(BaseModel):
     file: str | None = None
     gpo: str | None = None
     user: str | None = None
+    validation_type: str | None = None
+    run_mode: str | None = None
+    run_type: str | None = None
+    min_rows: int | None = None
+    min_auto: int | None = None
     date_from: date | None = None
     date_to: date | None = None
 
@@ -952,6 +960,21 @@ def run_filters(f: RunFilters):
     if f.user and f.user.strip():
         where.append("LOWER(COALESCE(r.started_by, r.created_by)) LIKE %s")
         params.append(like(f.user))
+    for value, column, allowed in ((f.validation_type, "r.validation_type", ("Member", "Relationship")),
+                                   (f.run_mode, "r.run_mode", ("Validate all", "Step by step")),
+                                   (f.run_type, "r.run_type", ("Ad hoc", "Scheduled"))):
+        if value and value.strip():
+            if value not in allowed:
+                raise HTTPException(422, f"{value!r} is not a valid filter value.")
+            where.append(f"{column} = %s")
+            params.append(value)
+    if f.min_rows is not None:
+        where.append("r.total_rows >= %s")
+        params.append(f.min_rows)
+    if f.min_auto is not None:
+        where.append(f"""COALESCE((SELECT ROUND(SUM(status = 'Done' AND NOT {review_sql('')}) / NULLIF(SUM(status = 'Done'), 0) * 100)
+                                   FROM val_rows WHERE run_id = r.run_id), -1) >= %s""")
+        params.append(f.min_auto)
     if f.date_from:
         where.append("COALESCE(r.started_at, r.created_at) >= %s")
         params.append(f.date_from)
@@ -976,7 +999,7 @@ def runs_out(runs, counts):
     for r in runs:
         c = counts.get(r["run_id"]) or {}
         n = {k: int(c.get(k) or 0) for k in ("done_rows", "auto_rows", "review_rows")}
-        out.append({**run_out(r), **n, "state": run_state(r["status"], n["review_rows"]), "run_type": "Ad hoc"})
+        out.append({**run_out(r), **n, "state": run_state(r["status"], n["review_rows"])})
     return out
 
 
@@ -996,14 +1019,16 @@ def list_runs(page, size, f: RunFilters, sort="batch", desc=True):
     return {"total": total, "all": everything, "page": page, "size": size, "gpos": gpos, "runs": runs_out(runs, counts)}
 
 
-RUN_LIST_HEAD = ["Batch", "File", "GPO", "Run type", "Started by", "Date & time", "Rows", "Checked", "No action needed",
-                 "No action needed %", "Needs review", "Skipped", "Errors", "Status", "Rules version", "Checked again from"]
+RUN_LIST_HEAD = ["Batch", "File", "GPO", "Validation", "Type", "Run type", "Started by", "Date & time", "Rows", "Checked",
+                 "No action needed", "No action needed %", "Needs review", "Skipped", "Errors", "Status", "Rules version",
+                 "Checked again from"]
 RUN_LIST_LIMIT = 10000
 
 
 def run_list_line(r):
     share = round(r["auto_rows"] / r["done_rows"] * 100) if r["done_rows"] else ""
-    return [r["run_id"], r["file_name"], r["gpo"] or "", r["run_type"], r["started_by"] or r["created_by"],
+    return [r["run_id"], r["file_name"], r["gpo"] or "", r["validation_type"], r["run_mode"], r["run_type"],
+            r["started_by"] or r["created_by"],
             when(r["started_at"] or r["created_at"]), r["total_rows"], r["done_rows"], r["auto_rows"], share, r["review_rows"],
             r["skipped_rows"], r["error_rows"], r["state"], r["version_no"] or "", r["rerun_of"] or ""]
 
@@ -1045,6 +1070,48 @@ def runs_filter_text(f: RunFilters):
     return "; ".join(parts) or "None (all batches)"
 
 
+CHECK_STATUS = {"Done": "Done", "Running": "Running", "Failed": "Failed"}
+
+
+def run_check_cards(cur, run, done, cot_done, cot_review):
+    """Checks shown on the batch summary, grouped into stages and built from the data sources the run's rules actually use.
+
+    The engine walks one decision tree, so every check shares the run's phase; the per-check result line is the real
+    difference. Sources are read from the run's published trees, Model N goes in the Member-check stage and the rest in
+    Registry checks, and the Class-of-Trade tree, when present, becomes its own stage.
+    """
+    base = CHECK_STATUS.get(run["status"], "Not started")
+    if not run["version_id"]:
+        return []
+    cat, trees = load_catalog(cur), run_trees(cur, run)
+    names = {k: short_name(s["name"]) for k, s in cat["sources"].items()}
+    used = grid_sources(cat, trees)
+    ordered = [k for k in used if k == "rodb"] + [k for k in used if k != "rodb"]
+    matched = {}
+    if ordered and done:
+        selects, params = [], []
+        for i, k in enumerate(ordered):
+            selects.append(f"SUM(status = 'Done' AND COALESCE(JSON_CONTAINS_PATH(matched, 'one', %s), 0) = 1) AS c{i}")
+            params.append(json_path(k))
+        cur.execute(f"SELECT {', '.join(selects)} FROM val_rows WHERE run_id = %s", [*params, run["run_id"]])
+        row = cur.fetchone() or {}
+        matched = {k: int(row.get(f"c{i}") or 0) for i, k in enumerate(ordered)}
+
+    def line(done_text):
+        return {"Not started": "Not run yet", "Running": "Checking…", "Failed": "Stopped before the end"}.get(base, done_text)
+
+    checks = []
+    for k in ordered:
+        n = matched.get(k, 0)
+        checks.append({"stage": "Member check" if k == "rodb" else "Registry checks", "key": k, "name": names.get(k, k),
+                       "status": base, "result": line(f"{n:,} of {done:,} matched" if done else "No records checked")})
+    if trees["cot"]:
+        assigned = cot_done - cot_review
+        checks.append({"stage": "Class of Trade", "key": "cot", "name": "Class of Trade", "status": base,
+                       "result": line(f"{assigned:,} assigned · {cot_review:,} need review" if cot_done else "No class of trade assigned")})
+    return checks
+
+
 def get_run(run_id):
     with db_cursor() as cur:
         run = fetch_run(cur, run_id)
@@ -1061,22 +1128,28 @@ def get_run(run_id):
             cur.execute("SELECT * FROM bs_versions WHERE version_id = %s", (run["version_id"],))
             row = cur.fetchone()
             version = version_out(row) if row else None
-    by_status, by_match, by_cot, review = Counter(), Counter(), Counter(), 0
-    for g in groups:
-        by_status[g["status"]] += g["n"]
-        if g["status"] == "Done":
-            by_match[g["match_outcome"]] += g["n"]
-            if g["cot_outcome"]:
-                by_cot[g["cot_outcome"]] += g["n"]
-            if g["match_kind"] != "auto" or (g["cot_kind"] and g["cot_kind"] != "auto"):
-                review += g["n"]
+
+        by_status, by_match, by_cot, review = Counter(), Counter(), Counter(), 0
+        cot_done = cot_review = 0
+        for g in groups:
+            by_status[g["status"]] += g["n"]
+            if g["status"] == "Done":
+                by_match[g["match_outcome"]] += g["n"]
+                if g["cot_outcome"]:
+                    by_cot[g["cot_outcome"]] += g["n"]
+                    cot_done += g["n"]
+                    if g["cot_kind"] and g["cot_kind"] != "auto":
+                        cot_review += g["n"]
+                if g["match_kind"] != "auto" or (g["cot_kind"] and g["cot_kind"] != "auto"):
+                    review += g["n"]
+        done = by_status.get("Done", 0)
+        checks = run_check_cards(cur, run, done, cot_done, cot_review)
 
     def tally(outs_, counts):
         known = [{**o, "count": counts.get(k, 0)} for k, o in outs_.items()]
         return known + [{**outcome_ref(outs_, k), "count": n} for k, n in counts.items() if k not in outs_]
 
-    done = by_status.get("Done", 0)
-    return {"run": run_out(run), "version": version, "sample": sample,
+    return {"run": run_out(run), "version": version, "sample": sample, "checks": checks,
             "counts": {"rows": {s: by_status.get(s, 0) for s in ("Pending", "Skipped", "Done", "Error")},
                        "match": tally(outs["match"], by_match), "cot": tally(outs["cot"], by_cot),
                        "needs_review": review, "auto": done - review, "changed": changed}}

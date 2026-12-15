@@ -174,6 +174,9 @@ CREATE TABLE IF NOT EXISTS val_runs (
   run_id INT AUTO_INCREMENT PRIMARY KEY,
   file_name VARCHAR(255) NOT NULL,
   gpo VARCHAR(60) NULL,
+  validation_type ENUM('Member', 'Relationship') NOT NULL DEFAULT 'Member',
+  run_mode ENUM('Validate all', 'Step by step') NOT NULL DEFAULT 'Validate all',
+  run_type ENUM('Ad hoc', 'Scheduled') NOT NULL DEFAULT 'Ad hoc',
   status ENUM('Uploaded', 'Mapped', 'Running', 'Done', 'Failed') NOT NULL DEFAULT 'Uploaded',
   file_columns JSON NOT NULL,
   mapping JSON NULL,
@@ -195,6 +198,28 @@ CREATE TABLE IF NOT EXISTS val_runs (
   CONSTRAINT fk_val_runs_version FOREIGN KEY (version_id) REFERENCES bs_versions (version_id) ON DELETE SET NULL,
   CONSTRAINT fk_val_runs_rerun FOREIGN KEY (rerun_of) REFERENCES val_runs (run_id) ON DELETE SET NULL
 );
+
+-- Existing databases: add validation_type / run_mode once. Safe to re-run (checks before altering).
+SET @ddl := IF(
+  (SELECT COUNT(*) FROM information_schema.COLUMNS
+   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'val_runs' AND COLUMN_NAME = 'validation_type') = 0,
+  "ALTER TABLE val_runs ADD COLUMN validation_type ENUM('Member', 'Relationship') NOT NULL DEFAULT 'Member' AFTER gpo",
+  "SELECT 'validation_type already present'");
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @ddl := IF(
+  (SELECT COUNT(*) FROM information_schema.COLUMNS
+   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'val_runs' AND COLUMN_NAME = 'run_mode') = 0,
+  "ALTER TABLE val_runs ADD COLUMN run_mode ENUM('Validate all', 'Step by step') NOT NULL DEFAULT 'Validate all' AFTER validation_type",
+  "SELECT 'run_mode already present'");
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @ddl := IF(
+  (SELECT COUNT(*) FROM information_schema.COLUMNS
+   WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'val_runs' AND COLUMN_NAME = 'run_type') = 0,
+  "ALTER TABLE val_runs ADD COLUMN run_type ENUM('Ad hoc', 'Scheduled') NOT NULL DEFAULT 'Ad hoc' AFTER run_mode",
+  "SELECT 'run_type already present'");
+PREPARE stmt FROM @ddl; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- One row per record in the file: the values as uploaded, as mapped, and what the rules decided.
 CREATE TABLE IF NOT EXISTS val_rows (

@@ -99,3 +99,58 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.vr-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-stage-name {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.vr-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.vr-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.vr-check + .vr-check {
+  border-top: 1px solid var(--border);
+}
+
+.vr-check-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.vr-check-meta b {
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-check .mc-chip {
+  flex: none;
+}

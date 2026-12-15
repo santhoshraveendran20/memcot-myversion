@@ -36,6 +36,11 @@ export const COMPARE_FIELDS = [
   ["status", "status"],
 ];
 
+export const RUN_MODES = [
+  { value: "Validate all", title: "Validate all", text: "Run every check in order, stopping only when a record needs your decision." },
+  { value: "Step by step", title: "Step by step", text: "Run and review each check yourself, in the same order." },
+];
+
 export const ACCEPTED_TYPES = ".xlsx,.xlsm,.csv";
 export const MAX_FILE_MB = 20;
 export const MAX_ROWS = 50000;

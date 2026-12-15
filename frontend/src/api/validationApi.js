@@ -4,10 +4,11 @@ export const getFields = () => client.get("/validation/fields").then((r) => r.da
 
 export const getCatalog = () => client.get("/validation/catalog").then((r) => r.data);
 
-export const uploadRoster = (file, gpo) => {
+export const uploadRoster = (file, gpo, mode) => {
   const form = new FormData();
   form.append("file", file);
   if (gpo) form.append("gpo", gpo);
+  if (mode) form.append("mode", mode);
   return client.post("/validation/runs", form).then((r) => r.data);
 };
 

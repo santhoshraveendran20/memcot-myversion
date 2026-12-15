@@ -15,7 +15,7 @@ import { errorStatus, errorText } from "../../../utils/errorText";
 import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
 import { ACTIONS, AREAS, can } from "../../../utils/permissions";
-import { isMine, outcomeChip, plural, runOwner, runStatus } from "./validationData";
+import { isMine, plural, runOwner, runStatus } from "./validationData";
 import "./validationShared.css";
 import "./BatchPage.css";
 
@@ -26,28 +26,24 @@ const TABS = [
 
 const NOT_CHECKED = ["Uploaded", "Mapped"];
 
-function Breakdown({ title, list, total }) {
-  if (!list.length) return null;
-  return (
-    <div className="vr-breakdown">
-      <h3>{title}</h3>
-      <ul>
-        {list.map((o) => {
-          const pct = total ? Math.round((o.count / total) * 100) : 0;
-          return (
-            <li key={o.id}>
-              <span className={`mc-chip ${outcomeChip(o)}`}>{o.name}</span>
-              <span className="vr-bar" aria-hidden="true">
-                <span className={`vr-dot--${o.color}`} style={{ width: `${pct}%` }} />
-              </span>
-              <b>{o.count.toLocaleString()}</b>
-              <span className="mc-caption vr-breakdown-pct">{pct}%</span>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
+const CHECK_CHIP = {
+  Done: "mc-chip--ok",
+  Running: "mc-chip--run",
+  Failed: "mc-chip--err",
+  "Not started": "mc-chip--neutral",
+};
+
+function stageGroups(checks) {
+  const stages = [];
+  for (const c of checks) {
+    let stage = stages.find((s) => s.name === c.stage);
+    if (!stage) {
+      stage = { name: c.stage, items: [] };
+      stages.push(stage);
+    }
+    stage.items.push(c);
+  }
+  return stages;
 }
 
 function nextStep(run, counts) {
@@ -70,26 +66,22 @@ function SummaryTab({ detail, onOpenData, onExport, exporting }) {
   const { run, counts, version } = detail;
   const done = counts.rows.Done;
   const share = done ? Math.round((counts.auto / done) * 100) : null;
-  const kpis = [
-    { label: "Rows in file", value: run.total_rows },
-    { label: "Checked", value: done },
-    { label: "No action needed", value: counts.auto, tone: "ok" },
-    { label: "Needs review", value: counts.needs_review, tone: "warn" },
-    { label: "Skipped", value: counts.rows.Skipped },
-    ...(counts.rows.Error ? [{ label: "Errors", value: counts.rows.Error, tone: "err" }] : []),
-  ];
+  const stages = stageGroups(detail.checks || []);
   const details = [
-    ["Run type", "Ad hoc"],
+    ["Run type", run.run_type],
     ["Business rules", versionText(run, version)],
+    ["Validation", run.validation_type],
+    ["Validation type", run.run_mode],
     ["File", run.file_name],
     ["GPO", run.gpo || "—"],
     ["Rows", plural(run.total_rows, "row")],
     ["Started by", run.started_by || "—"],
     ["Started", run.started_at ? formatDateTime(run.started_at) : "—"],
     ["Finished", run.finished_at ? formatDateTime(run.finished_at) : "—"],
-    ["No action needed", share === null ? "—" : `${share}% of checked records`],
-    ["Needs review", done ? plural(counts.needs_review, "record") : "—"],
+    ["Auto-matched", share === null ? "—" : `${share}% of checked records`],
+    ["Open decisions", done ? counts.needs_review.toLocaleString() : "—"],
     ["Changed by the rules", done ? plural(counts.changed || 0, "record") : "—"],
+    ["Output", run.status === "Done" ? "Ready to export" : "Not yet"],
   ];
 
   return (
@@ -97,25 +89,36 @@ function SummaryTab({ detail, onOpenData, onExport, exporting }) {
       <section className="mc-card">
         <div className="mc-card-head">
           <div className="mc-card-head-titles">
-            <h2>Results</h2>
+            <h2>Checks</h2>
+            <p className="mc-caption">Every record runs through all checks together.</p>
           </div>
         </div>
         <div className="mc-card-body">
-          <section className="mc-kpis vr-kpis" aria-label="Batch results">
-            {kpis.map((k) => (
-              <div className={`mc-card mc-kpi ${k.tone ? `vr-kpi--${k.tone}` : ""}`} key={k.label}>
-                <span className="mc-kpi-label">{k.label}</span>
-                <span className="mc-kpi-value">{Number(k.value || 0).toLocaleString()}</span>
-              </div>
-            ))}
-          </section>
-          {done > 0 ? (
-            <>
-              <Breakdown title="Decision tree" list={counts.match} total={done} />
-              <Breakdown title="Class of Trade" list={counts.cot} total={done} />
-            </>
+          {stages.length ? (
+            <ol className="vr-stages">
+              {stages.map((stage) => (
+                <li key={stage.name}>
+                  <span className="vr-stage-name">{stage.name}</span>
+                  <ul className="vr-checklist">
+                    {stage.items.map((c) => (
+                      <li key={c.key} className="vr-check">
+                        <div className="vr-check-meta">
+                          <b>{c.name}</b>
+                          <span className="mc-caption">{c.result}</span>
+                        </div>
+                        <span className={`mc-chip ${CHECK_CHIP[c.status] || "mc-chip--neutral"}`}>{c.status}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
           ) : (
-            <p className="mc-caption">No records have been checked yet.</p>
+            <p className="mc-caption">
+              {NOT_CHECKED.includes(run.status)
+                ? "This batch hasn't been checked yet."
+                : "No checks ran: the rules version used has no data sources."}
+            </p>
           )}
         </div>
       </section>
@@ -296,9 +299,9 @@ export default function BatchPage() {
           <div className="mc-page-titles">
             <h1>Batch {run.run_id}</h1>
             <p className="mc-page-subtitle vr-batch-sub">
-              <span className="mc-chip mc-chip--info vr-chip-sm">Ad hoc · {owner}</span>
+              <span className="mc-chip mc-chip--info vr-chip-sm">{run.run_type} · {owner}</span>
               <span>
-                {run.file_name} · {run.gpo || "No GPO"} · Member validation
+                {run.file_name} · {run.gpo || "No GPO"} · {run.validation_type} validation · {run.run_mode}
               </span>
               <span className={`mc-chip ${st.chip} vr-chip-sm`}>{st.label}</span>
               <span>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, Download, FileSpreadsheet, FileText, FilterX, Info, Layers3, Loader2, Search, SearchX, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Download, FileSpreadsheet, FileText, FilterX, Layers3, Loader2, Search, SearchX, ShieldCheck } from "lucide-react";
 import Layouts from "../Layouts/Layouts";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
@@ -21,7 +21,7 @@ import "./Batches.css";
 
 const PAGE_SIZE = 25;
 const NOT_CHECKED = ["Uploaded", "Mapped"];
-const NO_TEXT = { q: "", batch: "", file: "", gpo: "", user: "" };
+const NO_TEXT = { q: "", batch: "", file: "", gpo: "", user: "", minRows: "", minAuto: "" };
 const NO_DATES = { from: "", to: "" };
 const DEFAULT_SORT = { key: "batch", direction: "desc" };
 const TEXT_SORTS = ["file", "gpo", "user"];
@@ -36,6 +36,9 @@ export default function Batches() {
   const [text, setText] = useState(NO_TEXT);
   const [applied, setApplied] = useState(NO_TEXT);
   const [status, setStatus] = useState("");
+  const [validation, setValidation] = useState("");
+  const [mode, setMode] = useState("");
+  const [runType, setRunType] = useState("");
   const [dates, setDates] = useState(NO_DATES);
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState("");
@@ -57,6 +60,11 @@ export default function Batches() {
     ...(trimmed.file && { file: trimmed.file }),
     ...(trimmed.gpo && { gpo: trimmed.gpo }),
     ...(trimmed.user && { started_by: trimmed.user }),
+    ...(validation && { validation }),
+    ...(mode && { mode }),
+    ...(runType && { run_type: runType }),
+    ...(trimmed.minRows && /^\d+$/.test(trimmed.minRows) && { min_rows: trimmed.minRows }),
+    ...(trimmed.minAuto && /^\d+$/.test(trimmed.minAuto) && Number(trimmed.minAuto) <= 100 && { min_auto: trimmed.minAuto }),
     ...(status && { status }),
     ...(dates.from && { date_from: dates.from }),
     ...(dates.to && { date_to: dates.to }),
@@ -67,13 +75,17 @@ export default function Batches() {
   const { data, isLoading, isError, isFetching, refetch } = useRuns(params);
   const runs = data?.runs || [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-  const filtered = Object.values(text).some((v) => v.trim()) || !!status || !!dates.from || !!dates.to;
+  const filtered =
+    Object.values(text).some((v) => v.trim()) || !!status || !!validation || !!mode || !!runType || !!dates.from || !!dates.to;
 
   const setField = (key, value) => setText((prev) => ({ ...prev, [key]: value }));
   const clearFilters = () => {
     setText(NO_TEXT);
     setApplied(NO_TEXT);
     setStatus("");
+    setValidation("");
+    setMode("");
+    setRunType("");
     setDates(NO_DATES);
     setPage(1);
   };
@@ -113,11 +125,41 @@ export default function Batches() {
     />
   );
 
+  const selectFilter = (value, setValue, label, options) => (
+    <select
+      className="mc-input vr-colfilter"
+      aria-label={`Filter by ${label}`}
+      value={value}
+      onChange={(e) => {
+        setValue(e.target.value);
+        setPage(1);
+      }}
+    >
+      <option value="">All</option>
+      {options.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
+  );
+
+  const numFilter = (key, label, placeholder, max) => (
+    <input
+      className="mc-input vr-colfilter"
+      type="search"
+      inputMode="numeric"
+      aria-label={`Filter by ${label}`}
+      placeholder={placeholder}
+      value={text[key]}
+      maxLength={max}
+      onChange={(e) => setField(key, e.target.value.replace(/[^\d]/g, ""))}
+    />
+  );
+
   const renderRows = () => {
     if (isLoading) {
       return (
         <tr>
-          <td colSpan={10} className="vr-cell-state">
+          <td colSpan={12} className="vr-cell-state">
             <LoadingSkeleton rows={6} />
           </td>
         </tr>
@@ -126,7 +168,7 @@ export default function Batches() {
     if (isError) {
       return (
         <tr>
-          <td colSpan={10} className="vr-cell-state">
+          <td colSpan={12} className="vr-cell-state">
             <EmptyState
               icon={AlertTriangle}
               title="Couldn't load batches"
@@ -144,7 +186,7 @@ export default function Batches() {
     if (!runs.length) {
       return (
         <tr>
-          <td colSpan={10} className="vr-cell-state">
+          <td colSpan={12} className="vr-cell-state">
             {filtered ? (
               <EmptyState
                 icon={SearchX}
@@ -202,8 +244,10 @@ export default function Batches() {
             {r.version_no && <span className="mc-caption vr-cell-note">Rules version {r.version_no}</span>}
           </td>
           <td className="is-wrapping vr-col-gpo">{r.gpo || "—"}</td>
+          <td className="vr-col-validation">{r.validation_type}</td>
+          <td className="vr-col-mode">{r.run_mode}</td>
           <td className="vr-col-type">
-            <span className="mc-chip mc-chip--neutral">{r.run_type}</span>
+            <span className={`mc-chip ${r.run_type === "Scheduled" ? "mc-chip--info" : "mc-chip--neutral"}`}>{r.run_type}</span>
           </td>
           <td className="vr-col-user" title={runOwner(r)}>
             {runOwner(r)}
@@ -215,7 +259,7 @@ export default function Batches() {
             {r.total_rows.toLocaleString()}
             {r.skipped_rows > 0 && <span className="mc-caption vr-cell-note">{r.skipped_rows} skipped</span>}
           </td>
-          <td className="is-wrapping vr-col-num">
+          <td className="is-wrapping vr-col-auto">
             {share === null ? (
               "—"
             ) : (
@@ -232,15 +276,14 @@ export default function Batches() {
           <td className="vr-col-act">
             <button
               type="button"
-              className="mc-btn mc-btn-ghost mc-btn-sm vr-icon-btn"
-              aria-label={`View summary for batch ${r.run_id}`}
-              title="View summary"
+              className="mc-btn mc-btn-ghost mc-btn-sm vr-viewdata-btn"
+              aria-label={`View data for batch ${r.run_id}`}
               onClick={(e) => {
                 e.stopPropagation();
-                open(r.run_id);
+                openBatch(r);
               }}
             >
-              <Info size={16} />
+              View data
             </button>
           </td>
         </tr>
@@ -255,8 +298,8 @@ export default function Batches() {
           <div className="mc-page-titles">
             <h1>Validation history</h1>
             <p className="mc-page-subtitle">
-              Every run, newest first. Filter any column in the box under its heading; Date &amp; time filters between two
-              dates. Select a row to see its summary and data.
+              Every run, ad hoc and scheduled, member and relationship, newest first. Filter any column in the box under its
+              heading; Date &amp; time filters between two dates. Select a row to see its summary and data.
             </p>
           </div>
           <div className="mc-page-actions">
@@ -337,11 +380,13 @@ export default function Batches() {
                     <SortableHeader label="Batch" sortKey="batch" sort={sort} onSort={onSort} className="vr-col-batch" />
                     <SortableHeader label="File" sortKey="file" sort={sort} onSort={onSort} className="vr-col-file" />
                     <SortableHeader label="GPO" sortKey="gpo" sort={sort} onSort={onSort} className="vr-col-gpo" />
+                    <th scope="col" className="vr-col-validation">Validation</th>
+                    <th scope="col" className="vr-col-mode">Type</th>
                     <th scope="col" className="vr-col-type">Run type</th>
                     <SortableHeader label="Started by" sortKey="user" sort={sort} onSort={onSort} className="vr-col-user" />
                     <SortableHeader label="Date & time" sortKey="date" sort={sort} onSort={onSort} className="vr-col-when" />
                     <SortableHeader label="Rows" sortKey="rows" sort={sort} onSort={onSort} className="vr-col-num" />
-                    <th scope="col" className="vr-col-num">No action needed</th>
+                    <th scope="col" className="vr-col-auto">Auto-matched</th>
                     <th scope="col" className="vr-col-status">Status</th>
                     <th scope="col" className="vr-col-act">
                       <span className="mc-sr-only">Actions</span>
@@ -377,6 +422,8 @@ export default function Batches() {
                         ))}
                       </datalist>
                     </td>
+                    <td />
+                    <td />
                     <td />
                     <td>{textFilter("user", "who started it")}</td>
                     <td>

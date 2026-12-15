@@ -47,6 +47,7 @@ function BatchBar({ run, reviewRows }) {
     ["File", run.file_name],
     ["GPO", run.gpo || "—"],
     ["Records", run.total_rows.toLocaleString()],
+    ["Type", run.run_mode],
     ["Rules version", run.version_no ?? "Not run yet"],
   ];
   return (
