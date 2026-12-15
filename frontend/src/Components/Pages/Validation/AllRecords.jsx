@@ -10,10 +10,10 @@ import { BLOCK_SIZE, GRID_THEME, PAGE_SIZES, buildColumnDefs, toFilters } from "
 import "./AllRecords.css";
 
 const DEFAULT_COL = { resizable: true };
-const rowClass = (p) => (p.data?.tag === "Needs review" ? "vr-row-review" : undefined);
+const rowClass = (p) => (p.data?.outcome === "Needs review" ? "vr-row-review" : undefined);
 const rowId = (p) => String(p.data.row_no);
 
-export default function AllRecords({ run, all, result, chips, queryRef, resetKey, onColumnFilters, onTotal, onClear, canClear }) {
+export default function AllRecords({ run, all, result, chips, queryRef, resetKey, refreshKey, onColumnFilters, onTotal, onClear, canClear, banner }) {
   const colsQ = useRecordColumns(run.run_id, run.status);
   const apiRef = useRef(null);
   const requestRef = useRef(0);
@@ -51,6 +51,10 @@ export default function AllRecords({ run, all, result, chips, queryRef, resetKey
   useEffect(() => {
     if (resetKey && apiRef.current) apiRef.current.setFilterModel(null);
   }, [resetKey]);
+
+  useEffect(() => {
+    if (refreshKey) apiRef.current?.refreshInfiniteCache();
+  }, [refreshKey]);
 
   useEffect(() => {
     if (!full) return undefined;
@@ -94,17 +98,19 @@ export default function AllRecords({ run, all, result, chips, queryRef, resetKey
 
   return (
     <div className="vr-all-wrap">
-      <div className="mc-banner mc-banner--info vr-all-banner" role="status">
-        <Eye size={18} />
-        <div className="mc-banner-body">
-          <b>View only</b>
-          <span>
-            {run.status === "Running"
-              ? "Checks are still running. Records show here as they are checked."
-              : "Check every record and each data source here. Nothing is changed in this view."}
-          </span>
+      {banner || (
+        <div className="mc-banner mc-banner--info vr-all-banner" role="status">
+          <Eye size={18} />
+          <div className="mc-banner-body">
+            <b>View only</b>
+            <span>
+              {run.status === "Running"
+                ? "Checks are still running. Records show here as they are checked."
+                : "Check every record and each data source here. Nothing is changed in this view."}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div
         className={`vr-all ${full ? "is-full" : ""}`}

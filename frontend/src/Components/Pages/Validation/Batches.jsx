@@ -8,6 +8,8 @@ import LoadingSkeleton from "../../common/LoadingSkeleton";
 import Popover from "../../common/Popover";
 import SortableHeader from "../../common/SortableHeader";
 import TablePagination from "../../Pagination/TablePagination";
+import ColumnFilter from "./ColumnFilter";
+import { columnFilterParams, filterIsOn } from "./columnFilters";
 import DateRangeFilter from "./DateRangeFilter";
 import { useRuns } from "./actions";
 import { exportRuns } from "../../../api/validationApi";
@@ -15,13 +17,13 @@ import { errorText } from "../../../utils/errorText";
 import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
 import { ACTIONS, AREAS, can } from "../../../utils/permissions";
-import { RUN_STATES, autoShare, plural, runOwner, runStatus } from "./validationData";
+import { autoShare, plural, runOwner, runStatus } from "./validationData";
 import "./validationShared.css";
 import "./Batches.css";
 
 const PAGE_SIZE = 25;
 const NOT_CHECKED = ["Uploaded", "Mapped"];
-const NO_TEXT = { q: "", batch: "", file: "", gpo: "", user: "", minRows: "", minAuto: "" };
+const NO_TEXT = { q: "", cols: {} };
 const NO_DATES = { from: "", to: "" };
 const DEFAULT_SORT = { key: "batch", direction: "desc" };
 const TEXT_SORTS = ["file", "gpo", "user"];
@@ -35,10 +37,6 @@ export default function Batches() {
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [text, setText] = useState(NO_TEXT);
   const [applied, setApplied] = useState(NO_TEXT);
-  const [status, setStatus] = useState("");
-  const [validation, setValidation] = useState("");
-  const [mode, setMode] = useState("");
-  const [runType, setRunType] = useState("");
   const [dates, setDates] = useState(NO_DATES);
   const [exportOpen, setExportOpen] = useState(false);
   const [exporting, setExporting] = useState("");
@@ -52,40 +50,26 @@ export default function Batches() {
     return () => clearTimeout(t);
   }, [text, applied]);
 
-  const badBatch = !!applied.batch.trim() && !/^#?\d+$/.test(applied.batch.trim());
-  const trimmed = Object.fromEntries(Object.entries(applied).map(([k, v]) => [k, v.trim()]));
+  const q = applied.q.trim();
+  const colParams = columnFilterParams(applied.cols);
   const filters = {
-    ...(trimmed.q && { q: trimmed.q }),
-    ...(trimmed.batch && !badBatch && { batch: trimmed.batch.replace("#", "") }),
-    ...(trimmed.file && { file: trimmed.file }),
-    ...(trimmed.gpo && { gpo: trimmed.gpo }),
-    ...(trimmed.user && { started_by: trimmed.user }),
-    ...(validation && { validation }),
-    ...(mode && { mode }),
-    ...(runType && { run_type: runType }),
-    ...(trimmed.minRows && /^\d+$/.test(trimmed.minRows) && { min_rows: trimmed.minRows }),
-    ...(trimmed.minAuto && /^\d+$/.test(trimmed.minAuto) && Number(trimmed.minAuto) <= 100 && { min_auto: trimmed.minAuto }),
-    ...(status && { status }),
+    ...(q && { q }),
+    ...(Object.keys(colParams).length && { filters: JSON.stringify(colParams) }),
     ...(dates.from && { date_from: dates.from }),
     ...(dates.to && { date_to: dates.to }),
     sort: sort.key,
     desc: sort.direction === "desc",
   };
   const params = { page, size: PAGE_SIZE, ...filters };
-  const { data, isLoading, isError, isFetching, refetch } = useRuns(params);
+  const { data, error, isLoading, isError, isFetching, refetch } = useRuns(params);
   const runs = data?.runs || [];
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
-  const filtered =
-    Object.values(text).some((v) => v.trim()) || !!status || !!validation || !!mode || !!runType || !!dates.from || !!dates.to;
+  const filtered = !!text.q.trim() || Object.values(text.cols).some(filterIsOn) || !!dates.from || !!dates.to;
 
-  const setField = (key, value) => setText((prev) => ({ ...prev, [key]: value }));
+  const setCol = (key, value) => setText((prev) => ({ ...prev, cols: { ...prev.cols, [key]: value } }));
   const clearFilters = () => {
     setText(NO_TEXT);
     setApplied(NO_TEXT);
-    setStatus("");
-    setValidation("");
-    setMode("");
-    setRunType("");
     setDates(NO_DATES);
     setPage(1);
   };
@@ -113,46 +97,8 @@ export default function Batches() {
     }
   };
 
-  const textFilter = (key, label, placeholder = "") => (
-    <input
-      className="mc-input vr-colfilter"
-      type="search"
-      aria-label={`Filter by ${label}`}
-      placeholder={placeholder}
-      value={text[key]}
-      maxLength={100}
-      onChange={(e) => setField(key, e.target.value)}
-    />
-  );
-
-  const selectFilter = (value, setValue, label, options) => (
-    <select
-      className="mc-input vr-colfilter"
-      aria-label={`Filter by ${label}`}
-      value={value}
-      onChange={(e) => {
-        setValue(e.target.value);
-        setPage(1);
-      }}
-    >
-      <option value="">All</option>
-      {options.map((o) => (
-        <option key={o}>{o}</option>
-      ))}
-    </select>
-  );
-
-  const numFilter = (key, label, placeholder, max) => (
-    <input
-      className="mc-input vr-colfilter"
-      type="search"
-      inputMode="numeric"
-      aria-label={`Filter by ${label}`}
-      placeholder={placeholder}
-      value={text[key]}
-      maxLength={max}
-      onChange={(e) => setField(key, e.target.value.replace(/[^\d]/g, ""))}
-    />
+  const colFilter = (key, label, props = {}) => (
+    <ColumnFilter label={label} value={text.cols[key]} onChange={(v) => setCol(key, v)} {...props} />
   );
 
   const renderRows = () => {
@@ -352,7 +298,7 @@ export default function Batches() {
                     placeholder="Search every column (batch, file, GPO, user…)"
                     value={text.q}
                     maxLength={100}
-                    onChange={(e) => setField("q", e.target.value)}
+                    onChange={(e) => setText((prev) => ({ ...prev, q: e.target.value }))}
                   />
                 </div>
               </div>
@@ -366,9 +312,9 @@ export default function Batches() {
                 `Showing ${plural(data.total, "batch", "batches")}${filtered ? ` of ${data.all.toLocaleString()} (filtered)` : ""}`}
               {isFetching && !isLoading && <Loader2 size={14} className="vr-spin" aria-label="Updating" />}
             </p>
-            {badBatch && (
+            {isError && filtered && (
               <p className="mc-err-msg" role="alert">
-                Batch is a number, such as 12.
+                {errorText(error, "Check the filters and try again.")}
               </p>
             )}
 
@@ -393,39 +339,20 @@ export default function Batches() {
                     </th>
                   </tr>
                   <tr className="vr-filter-row">
+                    <td>{colFilter("batch", "Batch", { maxLength: 12 })}</td>
+                    <td>{colFilter("file", "File")}</td>
                     <td>
-                      <input
-                        className="mc-input vr-colfilter"
-                        type="search"
-                        inputMode="numeric"
-                        aria-label="Filter by batch number"
-                        aria-invalid={badBatch}
-                        value={text.batch}
-                        maxLength={12}
-                        onChange={(e) => setField("batch", e.target.value)}
-                      />
-                    </td>
-                    <td>{textFilter("file", "file name")}</td>
-                    <td>
-                      <input
-                        className="mc-input vr-colfilter"
-                        type="search"
-                        list="vh-gpos"
-                        aria-label="Filter by GPO"
-                        value={text.gpo}
-                        maxLength={60}
-                        onChange={(e) => setField("gpo", e.target.value)}
-                      />
+                      {colFilter("gpo", "GPO", { list: "vh-gpos", maxLength: 60 })}
                       <datalist id="vh-gpos">
                         {(data?.gpos || []).map((g) => (
                           <option key={g} value={g} />
                         ))}
                       </datalist>
                     </td>
-                    <td />
-                    <td />
-                    <td />
-                    <td>{textFilter("user", "who started it")}</td>
+                    <td>{colFilter("validation", "Validation")}</td>
+                    <td>{colFilter("mode", "Type")}</td>
+                    <td>{colFilter("run_type", "Run type")}</td>
+                    <td>{colFilter("user", "Started by")}</td>
                     <td>
                       <DateRangeFilter
                         id="vh-dates"
@@ -437,25 +364,9 @@ export default function Batches() {
                         }}
                       />
                     </td>
-                    <td />
-                    <td />
-                    <td>
-                      <select
-                        id="vh-status"
-                        className="mc-input vr-colfilter"
-                        aria-label="Filter by status"
-                        value={status}
-                        onChange={(e) => {
-                          setStatus(e.target.value);
-                          setPage(1);
-                        }}
-                      >
-                        <option value="">All</option>
-                        {RUN_STATES.map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    </td>
+                    <td>{colFilter("rows", "Rows", { kind: "number", maxLength: 8 })}</td>
+                    <td>{colFilter("auto", "Auto-matched", { kind: "number", maxLength: 3 })}</td>
+                    <td>{colFilter("status", "Status")}</td>
                     <td />
                   </tr>
                 </thead>

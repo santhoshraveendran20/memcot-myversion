@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import Dropdown from "../../common/Dropdown";
 import FieldError from "../../common/FieldError";
 import { notify } from "../../../utils/notify";
 import "./CotExtras.css";
@@ -52,17 +53,14 @@ export default function CotExtras({ settings, ctx, readOnly, onChange }) {
                       <td>{srcName(m.src)}</td>
                       <td className="is-wrapping">{m.from}</td>
                       <td className="is-wrapping">
-                        <select
-                          className="mc-input"
+                        <Dropdown
+                          size="sm"
                           value={m.to}
                           disabled={readOnly}
-                          aria-label={`MemCOT class for ${m.from}`}
-                          onChange={(e) => onChange({ ...settings, map: settings.map.map((x, k) => (k === i ? { ...x, to: e.target.value } : x)) })}
-                        >
-                          {ctx.cotClasses.map((c) => (
-                            <option key={c}>{c}</option>
-                          ))}
-                        </select>
+                          ariaLabel={`MemCOT class for ${m.from}`}
+                          onChange={(v) => onChange({ ...settings, map: settings.map.map((x, k) => (k === i ? { ...x, to: v } : x)) })}
+                          options={ctx.cotClasses}
+                        />
                       </td>
                       <td>
                         {!readOnly && (
@@ -87,13 +85,12 @@ export default function CotExtras({ settings, ctx, readOnly, onChange }) {
             <form className="bs-map-add" onSubmit={add} noValidate>
               <div className="mc-field">
                 <label className="mc-field-label" htmlFor="vm-s">Source</label>
-                <select id="vm-s" className="mc-input" value={form.src} onChange={(e) => setForm((f) => ({ ...f, src: e.target.value }))}>
-                  {sources.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {srcName(s.key)}
-                    </option>
-                  ))}
-                </select>
+                <Dropdown
+                  id="vm-s"
+                  value={form.src}
+                  onChange={(v) => setForm((f) => ({ ...f, src: v }))}
+                  options={sources.map((s) => ({ value: s.key, label: srcName(s.key) }))}
+                />
               </div>
               <div className="mc-field">
                 <label className="mc-field-label" htmlFor="vm-f">Source value</label>
@@ -102,11 +99,7 @@ export default function CotExtras({ settings, ctx, readOnly, onChange }) {
               </div>
               <div className="mc-field">
                 <label className="mc-field-label" htmlFor="vm-t">MemCOT class</label>
-                <select id="vm-t" className="mc-input" value={form.to} onChange={(e) => setForm((f) => ({ ...f, to: e.target.value }))}>
-                  {ctx.cotClasses.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                <Dropdown id="vm-t" value={form.to} onChange={(v) => setForm((f) => ({ ...f, to: v }))} options={ctx.cotClasses} />
               </div>
               <button type="submit" className="mc-btn mc-btn-secondary">
                 <Plus size={15} /> Add mapping

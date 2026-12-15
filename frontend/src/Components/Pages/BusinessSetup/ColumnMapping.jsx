@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Columns3, Eye, Pencil, Plus, Save, Trash2, Undo2, XCircle } from "lucide-react";
 import AppModal from "../../common/AppModal";
 import ConfirmModal from "../../common/ConfirmModal";
+import Dropdown from "../../common/Dropdown";
 import EmptyState from "../../common/EmptyState";
 import FieldError from "../../common/FieldError";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
@@ -268,12 +269,7 @@ export default function ColumnMapping({ canManage, onDirtyChange }) {
           <div className="bs-map-top">
             <div className="mc-field bs-map-gpo">
               <label className="mc-field-label" htmlFor="bs-map-gpo">GPO</label>
-              <select id="bs-map-gpo" className="mc-input" value={gpo} disabled={busy} onChange={(e) => pickGpo(e.target.value)}>
-                {!gpo && <option value="">Choose a GPO</option>}
-                {gpoNames.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
+              <Dropdown id="bs-map-gpo" value={gpo} disabled={busy} placeholder="Choose a GPO" onChange={pickGpo} options={gpoNames} />
             </div>
             {newGpoButton}
             {ready && (

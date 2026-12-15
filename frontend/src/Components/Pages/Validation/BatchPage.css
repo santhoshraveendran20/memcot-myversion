@@ -94,63 +94,103 @@
   border-radius: 4px;
 }
 
+.vr-next-text {
+  margin: 0;
+}
+
 .vr-next-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 10px;
 }
 
 .vr-stages {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .vr-stage-name {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-tertiary);
 }
 
 .vr-checklist {
-  margin: 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .vr-check {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
-}
-
-.vr-check + .vr-check {
-  border-top: 1px solid var(--border);
-}
-
-.vr-check-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-.vr-check-meta b {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
   color: var(--heading);
+  font-size: 13.5px;
   font-weight: 600;
+}
+
+.vr-check:last-child {
+  border-bottom: 0;
 }
 
 .vr-check .mc-chip {
   flex: none;
+}
+
+.vr-check .mc-chip svg,
+.vr-batch-sub .mc-chip svg {
+  flex: none;
+}
+
+.vr-kvl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.vr-kvl-row {
+  display: contents;
+}
+
+.vr-kvl dt {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+
+.vr-kvl dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.vr-kvl dd a {
+  color: var(--link-color);
+  text-decoration: underline;
+}
+
+.vr-kvl dd .mc-caption {
+  font-weight: 400;
+}
+
+.vr-batch-sub {
+  display: block;
+  margin: 0;
+  line-height: 1.9;
 }

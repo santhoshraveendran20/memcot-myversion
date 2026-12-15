@@ -2,7 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import AppModal from "../../common/AppModal";
 import FieldError from "../../common/FieldError";
-import { createRole, updateRole } from "../../../api/roleApi";
+import { createRole, updateRole } from "../../../api/usersAccessApi";
 import { errorStatus, errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import {

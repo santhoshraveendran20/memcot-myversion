@@ -10,6 +10,7 @@ import {
 import Layouts from "../Layouts/Layouts";
 import HelpButton from "../../common/HelpButton";
 import ConfirmModal from "../../common/ConfirmModal";
+import Dropdown from "../../common/Dropdown";
 import AppModal from "../../common/AppModal";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
@@ -62,8 +63,6 @@ export default function BusinessSetup() {
 
   const [work, setWork] = useState(null);
   const serverTree = treeData?.tree;
-  // Memoised on purpose: this object feeds the effect below that resets `work`.
-  // A fresh object every render would re-run that effect and loop.
   const serverCot = useMemo(() => (cotData ? { reason: cotData.reason, approval: cotData.approval, map: cotData.map } : null), [cotData]);
   useEffect(() => {
     setWork(serverTree ? { tree: clone(serverTree), cot: serverCot ? clone(serverCot) : null } : null);
@@ -415,13 +414,16 @@ export default function BusinessSetup() {
             <div className="mc-card bs-versionbar">
               <div className="bs-versionbar-main">
                 <label className="mc-field-label" htmlFor="bs-version">Showing</label>
-                <select id="bs-version" className="mc-input bs-version-select" value={viewingLabel} onChange={(e) => go({ version: e.target.value })}>
-                  {versions.map((v) => (
-                    <option key={v.version_id} value={v.status === "Draft" ? "draft" : v.status === "Published" ? "active" : String(v.version_no)}>
-                      {versionLabel(v)}
-                    </option>
-                  ))}
-                </select>
+                <Dropdown
+                  id="bs-version"
+                  className="bs-version-select"
+                  value={viewingLabel}
+                  onChange={(v) => go({ version: v })}
+                  options={versions.map((v) => ({
+                    value: v.status === "Draft" ? "draft" : v.status === "Published" ? "active" : String(v.version_no),
+                    label: versionLabel(v),
+                  }))}
+                />
                 {viewing && (
                   <span className={`mc-chip ${viewing.status === "Draft" ? "mc-chip--warn" : viewing.status === "Published" ? "mc-chip--ok" : "mc-chip--neutral"}`}>
                     {viewing.status === "Draft" ? <Pencil size={13} /> : viewing.status === "Published" ? <CheckCircle2 size={13} /> : <Lock size={13} />}

@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, Copy, Loader2, RotateCcw, Wand2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Copy, Info, Loader2, RotateCcw, Save, Wand2, XCircle } from "lucide-react";
+import ConfirmModal from "../../common/ConfirmModal";
+import Dropdown from "../../common/Dropdown";
 import HelpButton from "../../common/HelpButton";
-import { saveMapping } from "../../../api/validationApi";
+import { saveGpoMapping, saveMapping } from "../../../api/validationApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { plural } from "./validationData";
@@ -11,11 +13,13 @@ const byColumn = (mapping) => Object.fromEntries(Object.entries(mapping || {}).m
 
 export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
   const { run, sample } = detail;
-  const suggested = byColumn(run.mapping);
-  const [colMap, setColMap] = useState(suggested);
+  const hints = detail.mapping_hints || { by_name: {}, saved: {}, saved_total: 0 };
+  const [colMap, setColMap] = useState(() => byColumn(run.mapping));
+  const [edited, setEdited] = useState(false);
   const [showProblems, setShowProblems] = useState(false);
   const [serverErrors, setServerErrors] = useState([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [confirmBack, setConfirmBack] = useState(false);
 
   const fieldList = fields || [];
   const label = Object.fromEntries(fieldList.map((f) => [f.key, f.label]));
@@ -39,17 +43,59 @@ export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
 
   const setField = (col, field) => {
     setColMap((m) => ({ ...m, [col]: field }));
+    setEdited(true);
     setServerErrors([]);
+  };
+
+  const fieldMapping = () => Object.fromEntries(Object.entries(colMap).filter(([, f]) => f).map(([col, f]) => [f, col]));
+
+  const showFirstProblem = () => {
+    setShowProblems(true);
+    setTimeout(() => document.getElementById("vr-map-problems")?.focus(), 0);
+  };
+
+  const matchByName = () => {
+    const next = byColumn(hints.by_name);
+    setColMap(next);
+    setEdited(true);
+    setServerErrors([]);
+    notify.success("Columns matched by name", `${plural(Object.keys(next).length, "column")} matched. No field is used twice.`);
+  };
+
+  const clearAll = () => {
+    setColMap({});
+    setEdited(true);
+    setServerErrors([]);
+    notify.info("All columns cleared", "Choose a field for each column you need, or select Match by name.");
+  };
+
+  const handleSaveGpo = async () => {
+    if (problems.length) {
+      showFirstProblem();
+      notify.error("Mapping not saved", "Fix the mapping problems first.");
+      return;
+    }
+    setBusy("save");
+    try {
+      await saveGpoMapping(run.run_id, fieldMapping());
+      notify.success(`Mapping saved for ${run.gpo}`, "It will be applied to future files from this GPO.");
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      setServerErrors(Array.isArray(detail?.errors) ? detail.errors : []);
+      notify.error("Mapping not saved", errorText(err, "Try again."));
+    } finally {
+      setBusy("");
+    }
   };
 
   const handleConfirm = async () => {
     if (problems.length) {
-      setShowProblems(true);
-      document.getElementById("vr-map-problems")?.focus();
+      showFirstProblem();
+      notify.error("Mapping has problems", "Fix the highlighted columns to continue.");
       return;
     }
-    const mapping = Object.fromEntries(Object.entries(colMap).filter(([, f]) => f).map(([col, f]) => [f, col]));
-    setBusy(true);
+    const mapping = fieldMapping();
+    setBusy("confirm");
     try {
       const res = await saveMapping(run.run_id, mapping);
       const { ready_rows: ready, skipped_rows: skipped } = res.run;
@@ -63,7 +109,7 @@ export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
       setServerErrors(Array.isArray(detail?.errors) ? detail.errors : [errorText(err, "The mapping couldn't be saved.")]);
       notify.error("Mapping not saved", errorText(err, "Try again."));
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   };
 
@@ -79,11 +125,11 @@ export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
         </div>
         {canEdit && (
           <div className="mc-card-head-end">
-            <button type="button" className="mc-btn mc-btn-ghost mc-btn-sm" disabled={busy} onClick={() => setColMap(suggested)}>
+            <button type="button" className="mc-btn mc-btn-ghost mc-btn-sm" disabled={!!busy} onClick={matchByName}>
               <Wand2 size={16} />
-              Use suggested
+              Match by name
             </button>
-            <button type="button" className="mc-btn mc-btn-ghost mc-btn-sm" disabled={busy} onClick={() => setColMap({})}>
+            <button type="button" className="mc-btn mc-btn-ghost mc-btn-sm" disabled={!!busy} onClick={clearAll}>
               <RotateCcw size={16} />
               Clear all
             </button>
@@ -91,24 +137,56 @@ export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
         )}
       </div>
       <div className="mc-card-body">
-        <div className="mc-banner mc-banner--info">
-          <Check size={18} />
-          <div className="mc-banner-body">
-            <b>
-              {mappedCount} of {run.columns.length} columns matched
-            </b>
-            <span>
-              {run.gpo
-                ? `Matched from the saved ${run.gpo} mapping, the last ${run.gpo} file, or by column name. Check them, then confirm.`
-                : "Matched by column name. Check them, then confirm."}{" "}
-              Columns set to &ldquo;Don&rsquo;t import&rdquo; are kept in the batch but not checked.
-            </span>
-          </div>
-        </div>
+        {!edited &&
+          (hints.saved_total > 0 ? (
+            <div className="mc-banner mc-banner--ok">
+              <CheckCircle2 size={18} />
+              <div className="mc-banner-body">
+                <b>{run.gpo} saved mapping applied</b>
+                <span>
+                  {mappedCount} of {run.columns.length} columns matched. Columns MemCOT doesn&rsquo;t need are set to
+                  &ldquo;Don&rsquo;t import&rdquo;.
+                </span>
+              </div>
+            </div>
+          ) : run.gpo ? (
+            <div className="mc-banner mc-banner--warn">
+              <AlertTriangle size={18} />
+              <div className="mc-banner-body">
+                <b>No saved mapping for {run.gpo} yet</b>
+                <span>We matched {plural(mappedCount, "column")} by name. Check them, then select Save mapping so next time is automatic.</span>
+              </div>
+            </div>
+          ) : (
+            <div className="mc-banner mc-banner--info">
+              <Info size={18} />
+              <div className="mc-banner-body">
+                <b>{mappedCount} of {run.columns.length} columns matched by name</b>
+                <span>Check them, then confirm. Columns set to &ldquo;Don&rsquo;t import&rdquo; are kept in the batch but not checked.</span>
+              </div>
+            </div>
+          ))}
 
         <p className="mc-caption">
-          Required: {required.map((f) => f.label).join(", ")}
-          {idFields.length ? `, plus at least one of ${idFields.map((f) => f.label).join(", ")}` : ""}.
+          Required fields:{" "}
+          {required.map((f, i) => (
+            <span key={f.key}>
+              {i > 0 && ", "}
+              <b>{f.label}</b>
+            </span>
+          ))}
+          {idFields.length > 0 && (
+            <>
+              , plus at least one of{" "}
+              {idFields.map((f, i) => (
+                <span key={f.key}>
+                  {i > 0 && ", "}
+                  <b>{f.label}</b>
+                </span>
+              ))}
+            </>
+          )}
+          .
         </p>
 
         {allProblems.length > 0 && (
@@ -148,22 +226,18 @@ export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
                       <label className="mc-sr-only" htmlFor={`vr-map-${i}`}>
                         MemCOT field for {col}
                       </label>
-                      <select
+                      <Dropdown
                         id={`vr-map-${i}`}
-                        className="mc-input"
+                        size="sm"
                         value={field}
-                        disabled={!canEdit || busy}
-                        aria-invalid={twice || undefined}
-                        onChange={(e) => setField(col, e.target.value)}
-                      >
-                        <option value="">Don&rsquo;t import</option>
-                        {fieldList.map((f) => (
-                          <option key={f.key} value={f.key}>
-                            {f.label}
-                            {f.requirement === "required" ? " *" : ""}
-                          </option>
-                        ))}
-                      </select>
+                        disabled={!canEdit || !!busy}
+                        invalid={!!twice}
+                        onChange={(v) => setField(col, v)}
+                        options={[
+                          { value: "", label: "Don\u2019t import" },
+                          ...fieldList.map((f) => ({ value: f.key, label: `${f.label}${f.requirement === "required" ? " *" : ""}` })),
+                        ]}
+                      />
                     </td>
                     <td className="vr-col-status">
                       {twice ? (
@@ -198,18 +272,42 @@ export default function MapStep({ detail, fields, canEdit, onSaved, onBack }) {
         )}
       </div>
       <div className="vr-card-foot">
-        <button type="button" className="mc-btn mc-btn-secondary vr-foot-start" disabled={busy} onClick={onBack}>
+        <button
+          type="button"
+          className="mc-btn mc-btn-secondary vr-foot-start"
+          disabled={!!busy}
+          onClick={() => (run.status === "Mapped" ? onBack() : setConfirmBack(true))}
+        >
           <ArrowLeft size={18} />
-          {run.status === "Mapped" ? "Back to run checks" : "Upload a different file"}
+          {run.status === "Mapped" ? "Back to run checks" : "Back"}
         </button>
+        {canEdit && run.gpo && (
+          <button type="button" className="mc-btn mc-btn-secondary" disabled={!!busy} onClick={handleSaveGpo}>
+            {busy === "save" ? <Loader2 size={18} className="vr-spin" /> : <Save size={18} />}
+            Save mapping for {run.gpo}
+          </button>
+        )}
         {canEdit && (
-          <button type="button" className="mc-btn mc-btn-primary" disabled={busy} onClick={handleConfirm}>
-            {busy && <Loader2 size={18} className="vr-spin" />}
-            {busy ? "Reading records…" : "Confirm mapping"}
-            {!busy && <ArrowRight size={18} />}
+          <button type="button" className="mc-btn mc-btn-primary" disabled={!!busy} onClick={handleConfirm}>
+            {busy === "confirm" && <Loader2 size={18} className="vr-spin" />}
+            {busy === "confirm" ? "Reading records…" : "Confirm mapping"}
+            {busy !== "confirm" && <ArrowRight size={18} />}
           </button>
         )}
       </div>
+
+      {confirmBack && (
+        <ConfirmModal
+          title="Go back to upload?"
+          message={`Batch ${run.run_id} is kept. You can choose a different file there.`}
+          confirmLabel="Go back"
+          onClose={() => setConfirmBack(false)}
+          onConfirm={() => {
+            setConfirmBack(false);
+            onBack();
+          }}
+        />
+      )}
     </section>
   );
 }

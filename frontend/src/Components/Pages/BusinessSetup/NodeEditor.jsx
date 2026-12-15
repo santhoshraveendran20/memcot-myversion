@@ -1,4 +1,5 @@
 import { ChevronDown, ChevronUp, GitFork, PencilLine, Plus, Trash2, X } from "lucide-react";
+import Dropdown from "../../common/Dropdown";
 import { defaultCond, isUnary, newId, OUT, recFieldLabel, sideLabel, toText, usesPct } from "./treeModel";
 import "./NodeEditor.css";
 
@@ -21,18 +22,15 @@ export default function NodeEditor({ tree, ctx, nodeId, readOnly, issues, onChan
   };
 
   const select = (id, value, options, onSelect, placeholder, label) => (
-    <select id={id} className="mc-input" value={value || ""} onChange={(e) => onSelect(e.target.value)} disabled={readOnly} aria-label={label}>
-      {placeholder && (
-        <option value="" disabled>
-          {placeholder}
-        </option>
-      )}
-      {options.map(([v, l]) => (
-        <option key={v} value={v}>
-          {l}
-        </option>
-      ))}
-    </select>
+    <Dropdown
+      id={id}
+      value={value || ""}
+      onChange={onSelect}
+      disabled={readOnly}
+      ariaLabel={label}
+      placeholder={placeholder || "Select"}
+      options={options.map(([v, l]) => ({ value: v, label: l }))}
+    />
   );
 
   const thenText = (b) => (
@@ -187,14 +185,14 @@ export default function NodeEditor({ tree, ctx, nodeId, readOnly, issues, onChan
             ) : (
               <div className="mc-field">
                 <label className="mc-field-label" htmlFor="bs-src">Look up records in</label>
-                <select
+                <Dropdown
                   id="bs-src"
-                  className="mc-input"
                   value={n.src}
                   disabled={readOnly}
-                  onChange={(e) =>
+                  options={[{ value: "", label: "Nothing: check the GPO file only" }, ...Object.values(ctx.sources).map((s) => ({ value: s.key, label: s.name }))]}
+                  onChange={(v) =>
                     edit((node) => {
-                      node.src = e.target.value;
+                      node.src = v;
                       if (!node.src) {
                         node.branches.forEach((b) =>
                           b.conds.forEach((c) => {
@@ -205,28 +203,23 @@ export default function NodeEditor({ tree, ctx, nodeId, readOnly, issues, onChan
                       }
                     })
                   }
-                >
-                  <option value="">Nothing: check the GPO file only</option>
-                  {Object.values(ctx.sources).map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                />
                 {n.src && <span className="mc-hint">Conditions can use &quot;Record found in {ctx.sources[n.src]?.name}&quot;. A branch is true when any record found meets it.</span>}
               </div>
             )}
             {n.src && (
               <div className="mc-field">
                 <label className="mc-field-label" htmlFor="bs-multi">When two or more records meet the same branch</label>
-                <select id="bs-multi" className="mc-input" value={n.multi} onChange={(e) => edit((node) => { node.multi = e.target.value; })} disabled={readOnly}>
-                  <option value="first">Use the first one and follow the branch</option>
-                  {tree.outcomes.map((o) => (
-                    <option key={o.id} value={`out:${o.id}`}>
-                      End with: {o.name}
-                    </option>
-                  ))}
-                </select>
+                <Dropdown
+                  id="bs-multi"
+                  value={n.multi}
+                  disabled={readOnly}
+                  onChange={(v) => edit((node) => { node.multi = v; })}
+                  options={[
+                    { value: "first", label: "Use the first one and follow the branch" },
+                    ...tree.outcomes.map((o) => ({ value: `out:${o.id}`, label: `End with: ${o.name}` })),
+                  ]}
+                />
               </div>
             )}
             <div className="bs-and" aria-hidden="true">Branches, checked from top to bottom</div>
@@ -240,10 +233,16 @@ export default function NodeEditor({ tree, ctx, nodeId, readOnly, issues, onChan
                   </div>
                   <div className="mc-field bs-logic">
                     <label className="mc-field-label" htmlFor={`bl-${b.id}`}>True when</label>
-                    <select id={`bl-${b.id}`} className="mc-input" value={b.logic} onChange={(e) => edit((node) => { node.branches[i].logic = e.target.value; })} disabled={readOnly}>
-                      <option value="all">All conditions are met</option>
-                      <option value="any">Any condition is met</option>
-                    </select>
+                    <Dropdown
+                      id={`bl-${b.id}`}
+                      value={b.logic}
+                      disabled={readOnly}
+                      onChange={(v) => edit((node) => { node.branches[i].logic = v; })}
+                      options={[
+                        { value: "all", label: "All conditions are met" },
+                        { value: "any", label: "Any condition is met" },
+                      ]}
+                    />
                   </div>
                 </div>
                 {!readOnly && (

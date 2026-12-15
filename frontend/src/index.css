@@ -595,3 +595,14 @@ textarea.mc-input {
 .mc-btn-ghost.is-danger {
   color: var(--text-danger);
 }
+
+.mc-dd-opt-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mc-dd-opt-check {
+  flex: none;
+  color: var(--heading);
+}

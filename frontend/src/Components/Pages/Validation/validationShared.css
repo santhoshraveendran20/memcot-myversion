@@ -236,13 +236,6 @@
   overflow-wrap: anywhere;
 }
 
-.vr-batch-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-}
-
 .vr-chip-sm {
   font-size: 12px;
 }

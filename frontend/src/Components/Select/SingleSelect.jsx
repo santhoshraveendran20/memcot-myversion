@@ -1,12 +1,4 @@
-import Select, { components as SelectParts } from "react-select";
-import { ChevronDown } from "lucide-react";
-import { selectStyles } from "../common/selectStyles";
-
-const DropdownIndicator = (props) => (
-  <SelectParts.DropdownIndicator {...props}>
-    <ChevronDown size={16} strokeWidth={2} />
-  </SelectParts.DropdownIndicator>
-);
+import Dropdown from "../common/Dropdown";
 
 export default function SingleSelect({
   inputId,
@@ -19,24 +11,17 @@ export default function SingleSelect({
   selectRef,
   ariaDescribedBy,
 }) {
-  const selected = options.find((option) => option.value === value) || null;
-
   return (
-    <Select
-      ref={selectRef}
-      inputId={inputId}
+    <Dropdown
+      id={inputId}
       options={options}
-      value={selected}
-      onChange={(option) => onChange(option?.value ?? "")}
+      value={value}
+      onChange={onChange}
       placeholder={placeholder}
-      isDisabled={isDisabled}
-      isSearchable={false}
-      classNamePrefix="mc-select"
-      styles={selectStyles(hasError)}
-      components={{ DropdownIndicator, IndicatorSeparator: null }}
-      menuPortalTarget={document.body}
-      aria-invalid={hasError || undefined}
-      aria-describedby={ariaDescribedBy}
+      disabled={isDisabled}
+      invalid={hasError}
+      selectRef={selectRef}
+      describedBy={ariaDescribedBy}
     />
   );
 }

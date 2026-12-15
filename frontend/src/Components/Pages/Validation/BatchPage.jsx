@@ -3,15 +3,36 @@ import { useSelector } from "react-redux";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Nav, NavItem, NavLink } from "reactstrap";
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileSpreadsheet, Info, Loader2, Play, RotateCw, SearchX, Table2 } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  CalendarClock,
+  CheckCircle2,
+  Circle,
+  Download,
+  Info,
+  Loader,
+  Loader2,
+  Lock,
+  Play,
+  RotateCw,
+  ScrollText,
+  SearchX,
+  Table2,
+  User,
+  XCircle,
+} from "lucide-react";
 import Layouts from "../Layouts/Layouts";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
 import ConfirmModal from "../../common/ConfirmModal";
+import BatchAudit from "./BatchAudit";
 import BatchData from "./BatchData";
 import { useRun } from "./actions";
 import { exportRecords, rerun } from "../../../api/validationApi";
 import { errorStatus, errorText } from "../../../utils/errorText";
+import { format } from "date-fns";
 import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
 import { ACTIONS, AREAS, can } from "../../../utils/permissions";
@@ -22,16 +43,30 @@ import "./BatchPage.css";
 const TABS = [
   { id: "summary", label: "Summary", icon: Info },
   { id: "data", label: "Data", icon: Table2 },
+  { id: "audit", label: "Audit", icon: ScrollText },
 ];
 
 const NOT_CHECKED = ["Uploaded", "Mapped"];
 
-const CHECK_CHIP = {
-  Done: "mc-chip--ok",
-  Running: "mc-chip--run",
-  Failed: "mc-chip--err",
-  "Not started": "mc-chip--neutral",
+const CHIP = {
+  Done: ["mc-chip--ok", CheckCircle2],
+  Completed: ["mc-chip--ok", CheckCircle2],
+  Running: ["mc-chip--run", Loader],
+  "In progress": ["mc-chip--run", Loader],
+  "Needs review": ["mc-chip--warn", AlertCircle],
+  Failed: ["mc-chip--err", XCircle],
+  "Not started": ["mc-chip--neutral", Circle],
 };
+
+function StatusChip({ status, title }) {
+  const [cls, Icon] = CHIP[status] || ["mc-chip--neutral", Circle];
+  return (
+    <span className={`mc-chip ${cls}`} title={title}>
+      <Icon size={14} aria-hidden="true" />
+      {status}
+    </span>
+  );
+}
 
 function stageGroups(checks) {
   const stages = [];
@@ -46,67 +81,72 @@ function stageGroups(checks) {
   return stages;
 }
 
+const shortDate = (value) => {
+  const d = value ? new Date(value) : null;
+  return d && !Number.isNaN(d.getTime()) ? format(d, "MMM d, yyyy") : "";
+};
+
 function nextStep(run, counts) {
   if (run.status === "Failed") return "The checks stopped before the end. Check the file again when the problem is fixed.";
   if (NOT_CHECKED.includes(run.status)) return "This batch hasn't been checked yet. Resume it in Ad hoc validation.";
-  if (run.status === "Running") return `Checks are running: ${run.processed_rows.toLocaleString()} of ${run.ready_rows.toLocaleString()} records done.`;
+  if (run.status === "Running") return `Checks are still running: ${run.processed_rows.toLocaleString()} of ${run.ready_rows.toLocaleString()} records done.`;
   if (counts.needs_review) {
-    return `${plural(counts.needs_review, "record")} need review. Open the data and choose Needs review to see why, or export the data to Excel.`;
+    return `${counts.needs_review.toLocaleString()} ${counts.needs_review === 1 ? "item needs" : "items need"} a decision before staging.`;
   }
-  return "Every checked record needs no action. Open the data or export it to Excel.";
+  return "Download the output, or open the Data tab to check any record.";
 }
 
-function versionText(run, version) {
-  if (!run.version_no) return "Not run yet";
-  if (!version?.published_at) return `Version ${run.version_no}`;
-  return `Version ${run.version_no} · published ${formatDateTime(version.published_at)}${version.published_by ? ` by ${version.published_by}` : ""}`;
-}
-
-function SummaryTab({ detail, onOpenData, onExport, exporting }) {
+function SummaryTab({ detail, owner, mine, canSeeRules, onOpenData }) {
   const { run, counts, version } = detail;
   const done = counts.rows.Done;
   const share = done ? Math.round((counts.auto / done) * 100) : null;
   const stages = stageGroups(detail.checks || []);
+  const completed = run.status === "Done" && !counts.needs_review;
+  const published = version?.published_at
+    ? ` · published ${shortDate(version.published_at)}${version.published_by ? ` by ${version.published_by}` : ""}`
+    : "";
+  const rules = run.version_no ? (
+    <>
+      {canSeeRules ? <Link to="/business-setup">Version {run.version_no}</Link> : `Version ${run.version_no}`}
+      {published && <span className="mc-caption"> {published.slice(1)}</span>}
+    </>
+  ) : (
+    "Not run yet"
+  );
   const details = [
     ["Run type", run.run_type],
-    ["Business rules", versionText(run, version)],
-    ["Validation", run.validation_type],
-    ["Validation type", run.run_mode],
+    ["Business rules", rules],
     ["File", run.file_name],
     ["GPO", run.gpo || "—"],
-    ["Rows", plural(run.total_rows, "row")],
+    ["Rows", run.total_rows.toLocaleString()],
+    ["Validation type", run.run_mode],
     ["Started by", run.started_by || "—"],
     ["Started", run.started_at ? formatDateTime(run.started_at) : "—"],
-    ["Finished", run.finished_at ? formatDateTime(run.finished_at) : "—"],
-    ["Auto-matched", share === null ? "—" : `${share}% of checked records`],
+    ["Auto-matched", share === null ? "—" : `${share}%`],
     ["Open decisions", done ? counts.needs_review.toLocaleString() : "—"],
-    ["Changed by the rules", done ? plural(counts.changed || 0, "record") : "—"],
-    ["Output", run.status === "Done" ? "Ready to export" : "Not yet"],
+    ["Output", completed ? "Ready to download" : "Not yet"],
   ];
 
   return (
     <div className="vr-summary">
       <section className="mc-card">
         <div className="mc-card-head">
-          <div className="mc-card-head-titles">
-            <h2>Checks</h2>
-            <p className="mc-caption">Every record runs through all checks together.</p>
-          </div>
+          <h2>Checks</h2>
+          <span className="mc-caption mc-card-head-end">Checks in the same stage run at the same time</span>
         </div>
         <div className="mc-card-body">
           {stages.length ? (
             <ol className="vr-stages">
-              {stages.map((stage) => (
+              {stages.map((stage, i) => (
                 <li key={stage.name}>
-                  <span className="vr-stage-name">{stage.name}</span>
+                  <span className="vr-stage-name">
+                    Stage {i + 1} · {stage.name}
+                  </span>
                   <ul className="vr-checklist">
                     {stage.items.map((c) => (
                       <li key={c.key} className="vr-check">
-                        <div className="vr-check-meta">
-                          <b>{c.name}</b>
-                          <span className="mc-caption">{c.result}</span>
-                        </div>
-                        <span className={`mc-chip ${CHECK_CHIP[c.status] || "mc-chip--neutral"}`}>{c.status}</span>
+                        <span>{c.name}</span>
+                        <StatusChip status={c.status} title={c.result || undefined} />
                       </li>
                     ))}
                   </ul>
@@ -120,61 +160,73 @@ function SummaryTab({ detail, onOpenData, onExport, exporting }) {
                 : "No checks ran: the rules version used has no data sources."}
             </p>
           )}
+
+          {run.status === "Failed" && (
+            <div className="mc-banner mc-banner--err" role="alert">
+              <XCircle size={18} />
+              <div className="mc-banner-body">
+                <b>This batch stopped</b>
+                <span>{run.error || "The checks didn't finish."} Records checked before it stopped are kept.</span>
+              </div>
+            </div>
+          )}
+          {completed && (
+            <div className="mc-banner mc-banner--info" role="status">
+              <Lock size={18} />
+              <div className="mc-banner-body">
+                <b>This batch is finished</b>
+                <span>Its results are locked. To change anything, start a new batch with the same file.</span>
+              </div>
+            </div>
+          )}
+          {!completed && !mine && run.status !== "Failed" && (
+            <div className="mc-banner mc-banner--info" role="status">
+              <User size={18} />
+              <div className="mc-banner-body">
+                <b>{owner} is working on this batch</b>
+                <span>Only the person who started a batch can resume it. You can see its data and decisions.</span>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       <div className="vr-summary-side">
         <section className="mc-card">
           <div className="mc-card-head">
-            <div className="mc-card-head-titles">
-              <h2>Details</h2>
-            </div>
+            <h2>Details</h2>
           </div>
           <div className="mc-card-body">
-            <dl className="vr-details">
+            <dl className="vr-kvl">
               {details.map(([k, v]) => (
-                <div key={k}>
+                <div key={k} className="vr-kvl-row">
                   <dt>{k}</dt>
                   <dd>{v}</dd>
                 </div>
               ))}
               {run.rerun_of && (
-                <div>
+                <div className="vr-kvl-row">
                   <dt>Checked again from</dt>
                   <dd>
                     <Link to={`/batches/${run.rerun_of}`}>Batch {run.rerun_of}</Link>
                   </dd>
                 </div>
               )}
-              <div>
-                <dt>Uploaded</dt>
-                <dd>
-                  {formatDateTime(run.created_at)} by {run.created_by}
-                </dd>
-              </div>
             </dl>
           </div>
         </section>
 
         <section className="mc-card">
           <div className="mc-card-head">
-            <div className="mc-card-head-titles">
-              <h2>Next step</h2>
-            </div>
+            <h2>Next step</h2>
           </div>
           <div className="mc-card-body">
-            <p>{nextStep(run, counts)}</p>
+            <p className="vr-next-text">{nextStep(run, counts)}</p>
             <div className="vr-next-actions">
-              <button type="button" className="mc-btn mc-btn-secondary" onClick={onOpenData}>
-                <Table2 size={18} />
+              <button type="button" className="mc-btn mc-btn-secondary mc-btn-sm" onClick={onOpenData}>
+                <Table2 size={16} />
                 Open data
               </button>
-              {done > 0 && (
-                <button type="button" className="mc-btn mc-btn-primary" disabled={exporting} onClick={onExport}>
-                  {exporting ? <Loader2 size={18} className="vr-spin" /> : <FileSpreadsheet size={18} />}
-                  {exporting ? "Preparing…" : "Export all to Excel"}
-                </button>
-              )}
             </div>
           </div>
         </section>
@@ -191,7 +243,7 @@ export default function BatchPage() {
   const { runId } = useParams();
   const id = Number(runId) || null;
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = searchParams.get("tab") === "data" ? "data" : "summary";
+  const tab = TABS.some((t) => t.id === searchParams.get("tab")) ? searchParams.get("tab") : "summary";
   const [confirmAgain, setConfirmAgain] = useState(false);
   const [exporting, setExporting] = useState(false);
   const runQ = useRun(id);
@@ -233,7 +285,7 @@ export default function BatchPage() {
   };
 
   const backLink = (
-    <Link className="mc-btn mc-btn-ghost" to="/batches">
+    <Link className="mc-btn mc-btn-secondary" to="/batches">
       <ArrowLeft size={18} />
       Validation history
     </Link>
@@ -282,9 +334,12 @@ export default function BatchPage() {
   const counts = detail.counts;
   const st = runStatus(run.status, counts.needs_review);
   const unfinished = [...NOT_CHECKED, "Running"].includes(run.status);
+  const completed = run.status === "Done" && !counts.needs_review;
   const mine = isMine(run, user);
   const owner = runOwner(run);
-  const canResume = canRun && unfinished && mine;
+  const canResume = canRun && mine && (unfinished || (run.status === "Done" && counts.needs_review > 0));
+  const scheduled = run.run_type === "Scheduled";
+  const RunIcon = scheduled ? CalendarClock : User;
   const resumeLink = (
     <Link className="mc-btn mc-btn-primary" to={`/validate-roster?run=${run.run_id}`}>
       <Play size={18} />
@@ -299,16 +354,15 @@ export default function BatchPage() {
           <div className="mc-page-titles">
             <h1>Batch {run.run_id}</h1>
             <p className="mc-page-subtitle vr-batch-sub">
-              <span className="mc-chip mc-chip--info vr-chip-sm">{run.run_type} · {owner}</span>
-              <span>
-                {run.file_name} · {run.gpo || "No GPO"} · {run.validation_type} validation · {run.run_mode}
-              </span>
-              <span className={`mc-chip ${st.chip} vr-chip-sm`}>{st.label}</span>
-              <span>
-                {run.started_at
-                  ? `Started ${formatDateTime(run.started_at)} by ${run.started_by}`
-                  : `Uploaded ${formatDateTime(run.created_at)} by ${run.created_by}`}
-              </span>
+              <span className={`mc-chip ${scheduled ? "mc-chip--info" : "mc-chip--neutral"}`}>
+                <RunIcon size={14} aria-hidden="true" />
+                {run.run_type} · {owner}
+              </span>{" "}
+              {run.file_name} · {run.gpo || "No GPO"} · {run.validation_type} validation ·{" "}
+              <span className={`mc-chip ${st.chip}`}>{st.label}</span>{" "}
+              {run.started_at
+                ? `· started ${formatDateTime(run.started_at)} by ${run.started_by || owner}`
+                : `· uploaded ${formatDateTime(run.created_at)} by ${run.created_by}`}
             </p>
           </div>
           <div className="mc-page-actions">
@@ -319,10 +373,10 @@ export default function BatchPage() {
                 Check again
               </button>
             )}
-            {run.status === "Done" && counts.rows.Done > 0 && (
+            {completed && counts.rows.Done > 0 && (
               <button type="button" className="mc-btn mc-btn-primary" disabled={exporting} onClick={exportAll}>
-                {exporting ? <Loader2 size={18} className="vr-spin" /> : <FileSpreadsheet size={18} />}
-                {exporting ? "Preparing…" : "Export all to Excel"}
+                {exporting ? <Loader2 size={18} className="vr-spin" /> : <Download size={18} />}
+                {exporting ? "Preparing…" : "Download output"}
               </button>
             )}
             {canRun && run.status === "Failed" && (
@@ -334,34 +388,6 @@ export default function BatchPage() {
             {canResume && resumeLink}
           </div>
         </div>
-
-        {run.status === "Failed" && (
-          <div className="mc-banner mc-banner--err" role="alert">
-            <AlertTriangle size={18} />
-            <div className="mc-banner-body">
-              <b>This batch stopped</b>
-              <span>{run.error || "The checks didn't finish."} Records checked before it stopped are kept.</span>
-            </div>
-          </div>
-        )}
-        {run.status === "Done" && !counts.needs_review && counts.rows.Done > 0 && (
-          <div className="mc-banner mc-banner--ok" role="status">
-            <CheckCircle2 size={18} />
-            <div className="mc-banner-body">
-              <b>Completed</b>
-              <span>Every checked record needs no action.</span>
-            </div>
-          </div>
-        )}
-        {unfinished && !mine && (
-          <div className="mc-banner mc-banner--info" role="status">
-            <Info size={18} />
-            <div className="mc-banner-body">
-              <b>{owner} is working on this batch</b>
-              <span>You can look at it here. Only they can resume it.</span>
-            </div>
-          </div>
-        )}
 
         <Nav className="vr-tabs" role="tablist" aria-label={`Batch ${run.run_id} sections`}>
           {TABS.map((t) => {
@@ -391,7 +417,15 @@ export default function BatchPage() {
 
         <div id="vb-panel" role="tabpanel" aria-labelledby={`vb-tab-${tab}`}>
           {tab === "summary" ? (
-            <SummaryTab detail={detail} onOpenData={() => showTab("data")} onExport={exportAll} exporting={exporting} />
+            <SummaryTab
+              detail={detail}
+              owner={owner}
+              mine={mine}
+              canSeeRules={can(user, AREAS.ADMIN)}
+              onOpenData={() => showTab("data")}
+            />
+          ) : tab === "audit" ? (
+            <BatchAudit run={run} />
           ) : NOT_CHECKED.includes(run.status) ? (
             <section className="mc-card">
               <div className="mc-card-body">

@@ -23,18 +23,29 @@ export default function Popover({
   }, [onClose]);
 
   useLayoutEffect(() => {
-    const anchor = anchorRef.current;
     const panel = panelRef.current;
-    if (!anchor || !panel) return;
-    const rect = anchor.getBoundingClientRect();
-    const width = panel.offsetWidth;
-    let left = align === "end" ? rect.right - width : rect.left;
-    if (left + width > window.innerWidth - EDGE) left = rect.right - width;
-    left = Math.max(EDGE, left);
-    setPosition({
-      top: rect.bottom + window.scrollY + GAP,
-      left: left + window.scrollX,
-    });
+    if (!anchorRef.current || !panel) return undefined;
+    const place = () => {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const width = panel.offsetWidth;
+      const height = panel.offsetHeight;
+      let left = align === "end" ? rect.right - width : rect.left;
+      if (left + width > window.innerWidth - EDGE) left = rect.right - width;
+      left = Math.max(EDGE, left);
+      const below = rect.bottom + GAP + height <= window.innerHeight - EDGE;
+      const above = rect.top - GAP - height >= EDGE;
+      const top = !below && above ? rect.top - GAP - height : rect.bottom + GAP;
+      setPosition((p) => {
+        const next = { top: top + window.scrollY, left: left + window.scrollX };
+        return p && p.top === next.top && p.left === next.left ? p : next;
+      });
+    };
+    place();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    observer?.observe(panel);
+    return () => observer?.disconnect();
   }, [anchorRef, align]);
 
   const isPlaced = position !== null;
@@ -49,6 +60,7 @@ export default function Popover({
   useEffect(() => {
     const handleMouseDown = (e) => {
       if (panelRef.current?.contains(e.target) || anchorRef.current?.contains(e.target)) return;
+      if (e.target.closest?.(".mc-dd-portal")) return;
       onCloseRef.current();
     };
     const handleKeyUp = (e) => {

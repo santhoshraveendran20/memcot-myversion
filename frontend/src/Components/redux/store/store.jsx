@@ -18,6 +18,7 @@ const loadPreloadedState = () => {
       preloaded.auth = { user, sessionEmail: email, isAuthenticated: true, signOutReason: null };
     }
   } catch {
+    return preloaded;
   }
 
   return preloaded;

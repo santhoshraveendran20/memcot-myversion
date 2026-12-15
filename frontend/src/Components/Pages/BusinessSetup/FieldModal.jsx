@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { XCircle } from "lucide-react";
 import AppModal from "../../common/AppModal";
+import Dropdown from "../../common/Dropdown";
 import { updateField } from "../../../api/businessSetupApi";
 import { errorText } from "../../../utils/errorText";
 import { CLEANUPS } from "./fieldOptions";
@@ -95,11 +96,12 @@ export default function FieldModal({ field, onClose, onSaved }) {
         )}
         <div className="mc-field">
           <label className="mc-field-label" htmlFor="bs-f-clean">Clean-up before checks</label>
-          <select id="bs-f-clean" className="mc-input" value={form.cleanup} onChange={(e) => set("cleanup", e.target.value)}>
-            {CLEANUPS.map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
-            ))}
-          </select>
+          <Dropdown
+            id="bs-f-clean"
+            value={form.cleanup}
+            onChange={(v) => set("cleanup", v)}
+            options={CLEANUPS.map(([v, l]) => ({ value: v, label: l }))}
+          />
           <span className="mc-hint">Applies to files from every GPO.</span>
         </div>
         <div className="mc-field">

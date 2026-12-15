@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from "lucide-react";
 import AppModal from "../../common/AppModal";
+import Dropdown from "../../common/Dropdown";
 import { EMPTY, exitsOf, newId } from "./treeModel";
 import { notify } from "../../../utils/notify";
 import "./OutcomesModal.css";
@@ -67,26 +68,28 @@ export default function OutcomesModal({ tree, ctx, readOnly, onChange, onClose }
                   <td className="is-wrapping">
                     <div className="bs-color">
                       <span className={`bs-dot bs-dot--${o.color}`} aria-hidden="true" />
-                      <select className="mc-input" value={o.color} onChange={(e) => set(i, "color", e.target.value)} disabled={readOnly} aria-label={`Colour of ${o.name}`}>
-                        {ctx.colors.map((c) => (
-                          <option key={c.key} value={c.key}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
+                      <Dropdown
+                        size="sm"
+                        value={o.color}
+                        onChange={(v) => set(i, "color", v)}
+                        disabled={readOnly}
+                        ariaLabel={`Colour of ${o.name}`}
+                        options={ctx.colors.map((c) => ({ value: c.key, label: c.label }))}
+                      />
                     </div>
                   </td>
                   <td className="is-wrapping">
                     {o.builtin ? (
                       <span className="mc-caption">{ctx.kinds.find((k) => k.key === o.kind)?.label}</span>
                     ) : (
-                      <select className="mc-input" value={o.kind} onChange={(e) => set(i, "kind", e.target.value)} disabled={readOnly} aria-label={`${o.name} counts as`}>
-                        {ctx.kinds.map((k) => (
-                          <option key={k.key} value={k.key}>
-                            {k.label}
-                          </option>
-                        ))}
-                      </select>
+                      <Dropdown
+                        size="sm"
+                        value={o.kind}
+                        onChange={(v) => set(i, "kind", v)}
+                        disabled={readOnly}
+                        ariaLabel={`${o.name} counts as`}
+                        options={ctx.kinds.map((k) => ({ value: k.key, label: k.label }))}
+                      />
                     )}
                   </td>
                   <td className="is-wrapping">

@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { listUsers } from "../../../api/userApi";
-import { getRolePermissions, listRoles } from "../../../api/roleApi";
+import { getRolePermissions, listRoles, listUsers } from "../../../api/usersAccessApi";
 
 export const useUsers = () => {
   return useQuery({

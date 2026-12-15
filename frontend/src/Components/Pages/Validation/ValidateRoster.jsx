@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Bookmark, Check, Eye, FilePlus2, Play, SearchX } from "lucide-react";
+import { AlertTriangle, Bookmark, Check, CloudCheck, Eye, FilePlus2, Play, Route, SearchX } from "lucide-react";
 import Layouts from "../Layouts/Layouts";
+import ConfirmModal from "../../common/ConfirmModal";
 import HelpButton from "../../common/HelpButton";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
@@ -11,20 +12,27 @@ import UploadStep from "./UploadStep";
 import MapStep from "./MapStep";
 import RunStep from "./RunStep";
 import ReviewStep from "./ReviewStep";
-import { useFields, useRun, useRuns } from "./actions";
-import { rerun } from "../../../api/validationApi";
-import { errorStatus, errorText } from "../../../utils/errorText";
+import StageStep from "./StageStep";
+import { useFields, useFlow, useGpoList, useRun, useRuns } from "./actions";
+import { errorStatus } from "../../../utils/errorText";
 import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
 import { ACTIONS, AREAS, can } from "../../../utils/permissions";
-import { STEPS, plural, runStatus, stepOf } from "./validationData";
+import { STEPS, plural, stepOf } from "./validationData";
 import "./validationShared.css";
 import "./ValidateRoster.css";
 
 function Stepper({ current }) {
   return (
     <section className="mc-card vr-stepper-card" aria-label="Progress">
-      <ol className="vr-stepper">
+      <div className="vr-flowbadge-row">
+        <span className="vr-flowbadge">
+          <Route size={14} aria-hidden="true" />
+          Same five steps in every module
+        </span>
+        <HelpButton topic="flow" />
+      </div>
+      <ol className="vr-stepper" aria-label="Ad hoc validation progress">
         {STEPS.map((label, i) => {
           const state = i < current ? "done" : i === current ? "current" : "";
           return (
@@ -40,15 +48,13 @@ function Stepper({ current }) {
   );
 }
 
-function BatchBar({ run, reviewRows }) {
-  const st = runStatus(run.status, reviewRows);
+function BatchBar({ run }) {
   const items = [
     ["Batch", run.run_id],
     ["File", run.file_name],
     ["GPO", run.gpo || "—"],
     ["Records", run.total_rows.toLocaleString()],
     ["Type", run.run_mode],
-    ["Rules version", run.version_no ?? "Not run yet"],
   ];
   return (
     <section className="mc-card vr-batchbar" aria-label="Batch summary">
@@ -58,9 +64,9 @@ function BatchBar({ run, reviewRows }) {
           <b>{v}</b>
         </div>
       ))}
-      <span className={`mc-chip ${st.chip}`}>{st.label}</span>
       <span className="mc-caption vr-batchbar-end">
-        {run.started_at ? `Started ${formatDateTime(run.started_at)} by ${run.started_by}` : `Uploaded ${formatDateTime(run.created_at)} by ${run.created_by}`}
+        <CloudCheck size={15} aria-hidden="true" />
+        Progress saved automatically
       </span>
     </section>
   );
@@ -72,22 +78,40 @@ export default function ValidateRoster() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const runId = Number(searchParams.get("run")) || null;
-  const [editMapping, setEditMapping] = useState(false);
+  const [view, setView] = useState(null);
   const [hideResume, setHideResume] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
 
   const runQ = useRun(runId);
   const { data: fields } = useFields();
   const runsQ = useRuns({ page: 1, size: 25 });
+  const gposQ = useGpoList();
   const detail = runQ.data;
   const run = detail?.run;
+  const flowQ = useFlow(runId, run?.status);
+  const flow = flowQ.data?.run?.run_id === runId ? flowQ.data : null;
 
-  const gpoOptions = runsQ.data?.gpos || [];
+  const lastStatus = useRef(null);
+  useEffect(() => {
+    const prev = lastStatus.current;
+    lastStatus.current = run ? `${run.run_id}:${run.status}` : null;
+    if (!run || prev !== `${run.run_id}:Running` || run.status === "Running") return;
+    if (run.status === "Done") {
+      const n = detail.counts?.needs_review || 0;
+      if (n) notify.warning(`Checks finished for batch ${run.run_id}`, `${plural(n, "record")} need${n === 1 ? "s" : ""} your decision. Nothing is staged until you decide them.`);
+      else notify.success(`Checks finished for batch ${run.run_id}`, "Continue when you are ready.");
+    } else if (run.status === "Failed") {
+      notify.error(`Checks stopped for batch ${run.run_id}`, "Retry them from Run checks. Records already checked are saved.");
+    }
+  }, [run, detail]);
+
+  const gpos = gposQ.data || (runsQ.data?.gpos || []).map((name) => ({ name, has_mapping: false }));
   const unfinished = (runsQ.data?.runs || []).find(
     (r) => r.created_by === user?.email && ["Uploaded", "Mapped", "Running"].includes(r.status),
   );
 
   const openRun = (id) => {
-    setEditMapping(false);
+    setView(null);
     queryClient.invalidateQueries({ queryKey: ["val-runs"] });
     setSearchParams(id ? { run: String(id) } : {});
   };
@@ -96,21 +120,23 @@ export default function ValidateRoster() {
     queryClient.invalidateQueries({ queryKey: ["val-run", runId] });
     queryClient.invalidateQueries({ queryKey: ["val-runs"] });
     queryClient.invalidateQueries({ queryKey: ["val-rows", runId] });
-  };
-
-  const handleRerun = async () => {
-    try {
-      const fresh = await rerun(runId);
-      notify.info(`Batch ${fresh.run_id} started`, `Checking the same file with rules version ${fresh.version_no}.`);
-      queryClient.invalidateQueries({ queryKey: ["val-runs"] });
-      openRun(fresh.run_id);
-    } catch (err) {
-      notify.error("Couldn't check the file again", errorText(err, "Try again."));
-    }
+    queryClient.invalidateQueries({ queryKey: ["val-flow", runId] });
+    queryClient.invalidateQueries({ queryKey: ["val-review", runId] });
   };
 
   let step = runId ? stepOf(run?.status) : 0;
-  if (editMapping && run?.status === "Mapped") step = 1;
+  if (view === "map" && run?.status === "Mapped") step = 1;
+  if (run?.status === "Done" && flow) {
+    if (flow.staged || (view === "stage" && flow.all_done && !flow.review.open)) step = 4;
+    else if (!flow.all_done || view === "run") step = 2;
+    else step = 3;
+  }
+  const waitingForFlow = run?.status === "Done" && !flow && !flowQ.isError;
+
+  const shownStep = waitingForFlow ? -1 : step;
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [shownStep]);
 
   const renderStep = () => {
     if (!runId) {
@@ -128,10 +154,10 @@ export default function ValidateRoster() {
           />
         );
       }
-      return <UploadStep gpoOptions={gpoOptions} onUploaded={openRun} />;
+      return <UploadStep gpos={gpos} gposLoading={gposQ.isLoading && runsQ.isLoading} onUploaded={openRun} />;
     }
-    if (runQ.isLoading) return <LoadingSkeleton rows={6} />;
-    if (runQ.isError) {
+    if (runQ.isLoading || waitingForFlow) return <LoadingSkeleton rows={6} />;
+    if (runQ.isError || flowQ.isError) {
       const missing = errorStatus(runQ.error) === 404;
       return (
         <EmptyState
@@ -144,7 +170,11 @@ export default function ValidateRoster() {
                 Open Validation history
               </Link>
             ) : (
-              <button type="button" className="mc-btn mc-btn-secondary" onClick={() => runQ.refetch()}>
+              <button
+                type="button"
+                className="mc-btn mc-btn-secondary"
+                onClick={() => (runQ.isError ? runQ.refetch() : flowQ.refetch())}
+              >
                 Try again
               </button>
             )
@@ -160,10 +190,10 @@ export default function ValidateRoster() {
           fields={fields}
           canEdit={canRun}
           onSaved={() => {
-            setEditMapping(false);
+            setView(null);
             refresh();
           }}
-          onBack={() => (run.status === "Mapped" ? setEditMapping(false) : openRun(null))}
+          onBack={() => (run.status === "Mapped" ? setView(null) : openRun(null))}
         />
       );
     }
@@ -171,14 +201,39 @@ export default function ValidateRoster() {
       return (
         <RunStep
           detail={detail}
+          flow={flow}
           canRun={canRun}
-          onStarted={refresh}
-          onEditMapping={() => setEditMapping(true)}
-          onRerun={handleRerun}
+          onChanged={() => {
+            setView("run");
+            refresh();
+          }}
+          onEditMapping={() => setView("map")}
+          onReview={() => setView(null)}
         />
       );
     }
-    return <ReviewStep key={run.run_id} detail={detail} canRun={canRun} onRerun={handleRerun} />;
+    if (step === 3) {
+      return (
+        <ReviewStep
+          key={run.run_id}
+          detail={detail}
+          onBack={() => setView("run")}
+          onContinue={() => setView("stage")}
+          onChanged={refresh}
+        />
+      );
+    }
+    return (
+      <StageStep
+        key={run.run_id}
+        detail={detail}
+        flow={flow}
+        canRun={canRun}
+        onBack={() => setView(null)}
+        onChanged={refresh}
+        onNew={() => openRun(null)}
+      />
+    );
   };
 
   return (
@@ -196,7 +251,7 @@ export default function ValidateRoster() {
           </div>
           {runId && canRun && (
             <div className="mc-page-actions">
-              <button type="button" className="mc-btn mc-btn-secondary" onClick={() => openRun(null)}>
+              <button type="button" className="mc-btn mc-btn-secondary" onClick={() => setConfirmNew(true)}>
                 <FilePlus2 size={18} />
                 Start a new batch
               </button>
@@ -210,15 +265,24 @@ export default function ValidateRoster() {
               <Bookmark size={18} />
             </span>
             <div className="vr-resume-text">
-              <b id="vr-resume-title">You have an unfinished batch</b>
+              <b id="vr-resume-title">
+                You have an unfinished batch <HelpButton topic="resume" />
+              </b>
               <span>
-                Batch {unfinished.run_id} · {unfinished.file_name} · {plural(unfinished.total_rows, "record")} · stopped at{" "}
-                {STEPS[stepOf(unfinished.status)]}
+                Batch {unfinished.run_id} · {unfinished.file_name} · {plural(unfinished.total_rows, "record")} · stopped at
+                step {stepOf(unfinished.status) + 1}, {STEPS[stepOf(unfinished.status)]}
               </span>
               <span className="mc-caption">Uploaded {formatDateTime(unfinished.created_at)}</span>
             </div>
             <div className="vr-resume-actions">
-              <button type="button" className="mc-btn mc-btn-secondary" onClick={() => setHideResume(true)}>
+              <button
+                type="button"
+                className="mc-btn mc-btn-secondary"
+                onClick={() => {
+                  setHideResume(true);
+                  notify.info(`Batch ${unfinished.run_id} is saved`, "Resume it any time from Validation history.");
+                }}
+              >
                 Not now
               </button>
               <button type="button" className="mc-btn mc-btn-primary" onClick={() => openRun(unfinished.run_id)}>
@@ -230,9 +294,27 @@ export default function ValidateRoster() {
         )}
 
         <Stepper current={step} />
-        {run && <BatchBar run={run} reviewRows={detail.counts?.needs_review} />}
+        {run && <BatchBar run={run} />}
         {renderStep()}
       </div>
+
+      {confirmNew && (
+        <ConfirmModal
+          title="Start a new batch?"
+          message={
+            flow?.staged
+              ? `Batch ${runId} is staged and saved.`
+              : `Batch ${runId} stays saved. You can resume it later from Validation history or from the banner on this page.`
+          }
+          confirmLabel="Start new batch"
+          onClose={() => setConfirmNew(false)}
+          onConfirm={() => {
+            setConfirmNew(false);
+            openRun(null);
+            notify.info("New batch started", "Add a file to begin.");
+          }}
+        />
+      )}
     </Layouts>
   );
 }

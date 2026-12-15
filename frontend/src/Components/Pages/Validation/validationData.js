@@ -64,14 +64,44 @@ export const TAG_CHIP = {
   "Not checked": "mc-chip--neutral",
 };
 
+const tagCount = (key) => (c) => c.tags?.[key] ?? 0;
 export const RESULT_FILTERS = [
   { id: "all", label: "All", params: {}, count: (c) => Object.values(c.rows).reduce((a, b) => a + b, 0) },
-  { id: "review", label: "Needs review", params: { review: true }, count: (c) => c.needs_review },
-  { id: "auto", label: "No action needed", params: { review: false }, count: (c) => c.auto },
-  { id: "changed", label: "Changed by the rules", params: { changed: true }, count: (c) => c.changed || 0 },
-  { id: "Skipped", label: "Skipped", params: { status: "Skipped" }, count: (c) => c.rows.Skipped },
-  { id: "Error", label: "Errors", params: { status: "Error" }, count: (c) => c.rows.Error },
-  { id: "Pending", label: "Not checked", params: { status: "Pending" }, count: (c) => c.rows.Pending },
+  { id: "valid", label: "Auto-validated", params: { tag: "valid" }, count: tagCount("valid") },
+  { id: "needs", label: "Needs review", params: { tag: "needs" }, count: tagCount("needs") },
+  { id: "updated", label: "Changed", params: { tag: "updated" }, count: tagCount("updated") },
+  { id: "cotover", label: "COT overridden", params: { tag: "cotover" }, count: tagCount("cotover") },
+  { id: "excluded", label: "Excluded", params: { tag: "excluded" }, count: tagCount("excluded") },
+  { id: "skipped", label: "Skipped", params: { tag: "skipped" }, count: tagCount("skipped") },
+  { id: "errors", label: "Errors", params: { tag: "errors" }, count: tagCount("errors") },
+  { id: "pending", label: "Not checked", params: { tag: "pending" }, count: tagCount("pending") },
+];
+
+export const OUTCOMES = ["Valid", "Changed", "Needs review", "Excluded"];
+export const outcomeOptions = (row) => [...new Set([...OUTCOMES, row.result])];
+
+export const RESULT_CHIP = {
+  Valid: ["Auto-validated by business rules", "mc-chip--ok", "ok"],
+  "Needs review": ["Needs review", "mc-chip--warn", "review"],
+  Changed: ["Changed", "mc-chip--warn", "changed"],
+  Excluded: ["Excluded", "mc-chip--neutral", "excluded"],
+  Incomplete: ["Incomplete", "mc-chip--neutral", "skipped"],
+};
+
+export const recordTag = (row) => {
+  if (row.result === "Incomplete" || !row.result) {
+    if (row.status === "Error") return ["Error", "mc-chip--err", "error"];
+    if (row.status === "Skipped") return ["Skipped", "mc-chip--neutral", "skipped"];
+    if (row.status === "Pending") return ["Not checked", "mc-chip--neutral", "none"];
+  }
+  return RESULT_CHIP[row.result] || [row.result, "mc-chip--neutral", "none"];
+};
+
+export const tagText = (row) => (row.result === "Valid" ? "Auto-validated" : recordTag(row)[0]);
+
+export const editChips = (row) => [
+  ...(row.cot_over ? [["COT overridden", "mc-chip--info", "cot"]] : []),
+  ...(row.out_edit && !row.cot_over ? [["Outcome edited", "mc-chip--info", "changed"]] : []),
 ];
 
 export const scoreBand = (s) => (s >= 95 ? "hi" : s >= 85 ? "mid" : "lo");

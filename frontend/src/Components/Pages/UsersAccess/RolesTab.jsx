@@ -8,7 +8,7 @@ import RoleList from "./RoleList";
 import RoleEditor from "./RoleEditor";
 import RoleFormModal from "./RoleFormModal";
 import { useRoles } from "./actions";
-import { deleteRole } from "../../../api/roleApi";
+import { deleteRole } from "../../../api/usersAccessApi";
 import { errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
 import { plural } from "./usersAccessData";

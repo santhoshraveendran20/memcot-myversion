@@ -13,6 +13,7 @@ import {
   ValidationModule,
   themeQuartz,
 } from "ag-grid-community";
+import Dropdown from "../../common/Dropdown";
 import { TAG_CHIP, differs, outcomeChip } from "./validationData";
 import "./recordsGrid.css";
 
@@ -74,14 +75,13 @@ function SelectFilter({ model, onModelChange, colDef }) {
       <label className="mc-field-label" htmlFor={`gf-${colDef.colId}`}>
         {label}
       </label>
-      <select id={`gf-${colDef.colId}`} className="mc-input" value={model ?? ""} onChange={(e) => onModelChange(e.target.value || null)}>
-        <option value="">Any</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Dropdown
+        id={`gf-${colDef.colId}`}
+        size="sm"
+        value={model ?? ""}
+        onChange={(v) => onModelChange(v || null)}
+        options={[{ value: "", label: "Any" }, ...options]}
+      />
     </div>
   );
 }
@@ -89,14 +89,14 @@ function SelectFilter({ model, onModelChange, colDef }) {
 function SelectFloatingFilter({ model, onModelChange, column }) {
   const { options, label } = column.getColDef().filterParams;
   return (
-    <select className="vr-ff-select" aria-label={`Filter ${label}`} value={model ?? ""} onChange={(e) => onModelChange(e.target.value || null)}>
-      <option value="">Any</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <Dropdown
+      className="vr-ff-select"
+      size="xs"
+      ariaLabel={`Filter ${label}`}
+      value={model ?? ""}
+      onChange={(v) => onModelChange(v || null)}
+      options={[{ value: "", label: "Any" }, ...options]}
+    />
   );
 }
 

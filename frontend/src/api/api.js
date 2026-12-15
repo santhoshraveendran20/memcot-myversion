@@ -5,7 +5,7 @@ export const SESSION_EMAIL_KEY = "memcot_session_email";
 
 export const client = axios.create({
   baseURL: API_URL,
-  responseType: "json",
+  responseType: "json"
 });
 
 client.interceptors.request.use((config) => {
@@ -19,16 +19,21 @@ client.interceptors.request.use((config) => {
 const sessionEnded = (error) => {
   const { status, data } = error.response || {};
   const detail = typeof data?.detail === "string" ? data.detail : "";
-  return status === 401 || (status === 403 && /inactive/i.test(detail));
+  if (status === 401) {
+    return true;
+  }
+  return status === 403 && /inactive/i.test(detail);
 };
 
 client.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    return response;
+  },
   (error) => {
     if (sessionEnded(error) && localStorage.getItem(SESSION_EMAIL_KEY)) {
       localStorage.removeItem(SESSION_EMAIL_KEY);
       window.location.assign("/");
     }
     return Promise.reject(error);
-  },
+  }
 );

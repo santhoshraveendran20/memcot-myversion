@@ -1,10 +1,11 @@
+import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AlertTriangle, ChevronLeft, ChevronRight, SearchX, Table2 } from "lucide-react";
 import Layouts from "../Layouts/Layouts";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
 import RecordDetail from "./RecordDetail";
-import { useRow, useRun } from "./actions";
+import { useRecordSync, useRow, useRun } from "./actions";
 import { errorStatus } from "../../../utils/errorText";
 import { runStatus } from "./validationData";
 import "./validationShared.css";
@@ -17,16 +18,20 @@ export default function RecordPage() {
   const rowQ = useRow(id, no);
   const detail = runQ.data;
   const row = rowQ.data;
+  useRecordSync(id);
 
-  const outcomes = detail
-    ? {
-        match: Object.fromEntries(detail.counts.match.map((o) => [o.id, o])),
-        cot: Object.fromEntries(detail.counts.cot.map((o) => [o.id, o])),
-      }
-    : null;
+  const recordName = row?.input?.name;
+  useEffect(() => {
+    if (!recordName) return undefined;
+    const before = document.title;
+    document.title = `${recordName} · Batch ${id} · MemCOT`;
+    return () => {
+      document.title = before;
+    };
+  }, [recordName, id]);
 
   const dataLink = (
-    <Link className="mc-btn mc-btn-secondary" to={`/batches/${runId}?tab=data`}>
+    <Link className="mc-btn mc-btn-ghost" to={`/batches/${runId}?tab=data`}>
       <Table2 size={18} />
       Batch data
     </Link>
@@ -96,39 +101,26 @@ export default function RecordPage() {
               <Link to={`/batches/${run.run_id}`}>Batch {run.run_id}</Link>
               <span>· {run.file_name} ·</span>
               <span className={`mc-chip ${st.chip} vr-chip-sm`}>{st.label}</span>
-              <span>
-                · Row {row.row_no} of {row.total.toLocaleString()}
-              </span>
             </p>
           </div>
           <div className="mc-page-actions">
-            {row.prev ? (
+            {row.prev && (
               <Link className="mc-btn mc-btn-secondary" to={`/batches/${run.run_id}/rows/${row.prev}`}>
                 <ChevronLeft size={18} />
                 Previous
               </Link>
-            ) : (
-              <button type="button" className="mc-btn mc-btn-secondary" disabled>
-                <ChevronLeft size={18} />
-                Previous
-              </button>
             )}
-            {row.next ? (
+            {row.next && (
               <Link className="mc-btn mc-btn-secondary" to={`/batches/${run.run_id}/rows/${row.next}`}>
                 Next
                 <ChevronRight size={18} />
               </Link>
-            ) : (
-              <button type="button" className="mc-btn mc-btn-secondary" disabled>
-                Next
-                <ChevronRight size={18} />
-              </button>
             )}
             {dataLink}
           </div>
         </div>
 
-        <RecordDetail run={run} row={row} outcomes={outcomes} />
+        <RecordDetail run={run} row={row} />
       </div>
     </Layouts>
   );

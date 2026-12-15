@@ -245,3 +245,50 @@ CREATE TABLE IF NOT EXISTS val_rows (
   KEY ix_val_rows_cot (run_id, cot_outcome),
   CONSTRAINT fk_val_rows_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE
 );
+
+-- A person's changes on top of the rules: Class of Trade and Outcome per record, change history, comments,
+-- and the batch audit log. The API also creates these on first use.
+CREATE TABLE IF NOT EXISTS val_row_edits (
+   run_id INT NOT NULL,
+   row_no INT NOT NULL,
+   cot_overridden TINYINT(1) NOT NULL DEFAULT 0,
+   cot_override VARCHAR(100) NULL,
+   outcome_override VARCHAR(20) NULL,
+   updated_by VARCHAR(255) NOT NULL,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+   PRIMARY KEY (run_id, row_no),
+   CONSTRAINT fk_val_row_edits_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE);
+
+CREATE TABLE IF NOT EXISTS val_row_history (
+   history_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+   run_id INT NOT NULL,
+   row_no INT NOT NULL,
+   change_text VARCHAR(500) NOT NULL,
+   changed_by VARCHAR(255) NOT NULL,
+   changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   KEY ix_val_row_history_row (run_id, row_no),
+   CONSTRAINT fk_val_row_history_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE);
+
+CREATE TABLE IF NOT EXISTS val_row_comments (
+   comment_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+   run_id INT NOT NULL,
+   row_no INT NOT NULL,
+   author_email VARCHAR(255) NOT NULL,
+   author_name VARCHAR(255) NOT NULL,
+   body TEXT NOT NULL,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   edited_at DATETIME NULL,
+   KEY ix_val_row_comments_row (run_id, row_no),
+   CONSTRAINT fk_val_row_comments_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE);
+
+CREATE TABLE IF NOT EXISTS val_audit (
+   audit_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+   run_id INT NULL,
+   at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   user_email VARCHAR(255) NULL,
+   user_name VARCHAR(255) NOT NULL,
+   action VARCHAR(60) NOT NULL,
+   result VARCHAR(20) NOT NULL DEFAULT 'Success',
+   details VARCHAR(1000) NOT NULL DEFAULT '',
+   KEY ix_val_audit_run (run_id, at),
+   CONSTRAINT fk_val_audit_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE);

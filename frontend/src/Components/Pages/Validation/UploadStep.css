@@ -159,3 +159,24 @@
   color: var(--heading);
   overflow-wrap: anywhere;
 }
+
+.vr-mode-opt {
+  align-items: center;
+}
+
+.vr-mode-opt .vr-mode-text {
+  flex: 1;
+}
+
+.vr-drop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.vr-template {
+  align-self: flex-start;
+  margin-top: 6px;
+}

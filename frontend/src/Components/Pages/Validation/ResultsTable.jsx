@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, ChevronRight, FileSpreadsheet, FileText, FilterX, Loader2, Search, SearchX } from "lucide-react";
+import Dropdown from "../../common/Dropdown";
 import EmptyState from "../../common/EmptyState";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
 import TablePagination from "../../Pagination/TablePagination";
@@ -270,18 +271,7 @@ export default function ResultsTable({ run, counts }) {
           <label className="mc-field-label" htmlFor="vr-view">
             Show
           </label>
-          <select
-            id="vr-view"
-            className="mc-input"
-            value={view}
-            onChange={(e) => pick(setView, e.target.value)}
-          >
-            {VIEWS.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
+          <Dropdown id="vr-view" value={view} onChange={(v) => pick(setView, v)} options={VIEWS.map((v) => ({ value: v.id, label: v.label }))} />
         </div>
         {hasFilters && (
           <button type="button" className="mc-btn mc-btn-ghost vr-clear" onClick={clearFilters}>

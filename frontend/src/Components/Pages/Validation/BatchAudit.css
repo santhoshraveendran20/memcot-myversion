@@ -1,0 +1,40 @@
+.vr-audit td,
+.vr-audit th {
+  vertical-align: top;
+}
+
+.vr-audit .vr-audit-when {
+  width: 180px;
+  white-space: nowrap;
+}
+
+.vr-audit .vr-audit-who {
+  min-width: 140px;
+}
+
+.vr-audit .vr-audit-action {
+  min-width: 150px;
+}
+
+.vr-audit .vr-audit-result {
+  width: 110px;
+}
+
+.vr-audit .vr-audit-details {
+  min-width: 300px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vr-audit-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.vr-audit-pager .mc-caption {
+  margin-right: auto;
+}

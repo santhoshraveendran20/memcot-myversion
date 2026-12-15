@@ -6,7 +6,7 @@ import LoadingSkeleton from "../../common/LoadingSkeleton";
 import ConfirmModal from "../../common/ConfirmModal";
 import PermissionMatrix from "./PermissionMatrix";
 import { useRolePermissions } from "./actions";
-import { saveRolePermissions } from "../../../api/roleApi";
+import { saveRolePermissions } from "../../../api/usersAccessApi";
 import { getMe } from "../../../api/authApi";
 import { updateProfile } from "../../redux/features/auth";
 import { errorText } from "../../../utils/errorText";

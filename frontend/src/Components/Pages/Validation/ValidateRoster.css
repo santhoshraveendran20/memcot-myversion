@@ -137,3 +137,35 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.vr-flowbadge-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.vr-flowbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg-info);
+  color: var(--text-info);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vr-batchbar-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vr-resume-text b {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}

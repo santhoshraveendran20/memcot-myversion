@@ -19,13 +19,22 @@ from pydantic import BaseModel, ConfigDict, Field
 from pymysql.cursors import DictCursor
 from rapidfuzz.distance import Levenshtein
 
-from admin_management.utils import db_cursor, require
+from fastapi import Depends
+
+from admin_management.utils import can, current_user, db_cursor, require
 from business_setup.utils import (find_version, load_catalog, read_cot_settings, read_tree, saved_gpo_mapping, summary, validate_tree,
                                   version_out)
 
 validation_viewer = require("Validation", "View")
 validation_runner = require("Validation", "Run")
 admin_viewer = require("Admin", "View")
+
+
+def validation_editor(user=Depends(current_user)):
+    """Changing a record's Class of Trade or Outcome needs Run or Review/Approve in Validation."""
+    if not (can(user, "Validation", "Run") or can(user, "Validation", "Review/Approve")):
+        raise HTTPException(403, "Your role can't change records. It needs Run or Review/Approve in Validation.")
+    return user
 
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_ROWS = 50000
@@ -51,6 +60,15 @@ class Body(BaseModel):
 
 class MappingIn(Body):
     mapping: dict[str, str] = Field(default_factory=dict)
+
+
+class RowEditIn(Body):
+    cot: str | None = Field(default=None, max_length=100)
+    outcome: str | None = Field(default=None, max_length=20)
+
+
+class CommentIn(Body):
+    text: str = Field(min_length=1, max_length=2000)
 
 
 class TestRecordIn(Body):
@@ -757,15 +775,21 @@ def create_run(file_name, content, gpo, actor, mode="Validate all"):
                        VALUES (%s, %s, %s, 'Uploaded', %s, %s, %s, %s)""",
                     ((file_name or "upload")[:255], gpo, mode, jdump(headers), jdump(mapping), len(rows), actor["email"]))
         run_id = cur.lastrowid
+        audit(cur, run_id, actor, "Upload", f"Uploaded {file_name or 'upload'} with {len(rows):,} rows" + (f" for {gpo}" if gpo else ""))
         for i in range(0, len(rows), 1000):
             cur.executemany("INSERT INTO val_rows (run_id, row_no, raw_data) VALUES (%s, %s, %s)",
                             [(run_id, n, jdump(r)) for n, r in enumerate(rows[i:i + 1000], start=i + 1)])
         run = run_out(fetch_run(cur, run_id))
+    problems = mapping_errors(mapping, headers, fields)
+    # The saved GPO mapping found every one of its columns in this file and nothing is missing: no need to map by hand.
+    skip = bool(saved) and not problems and all(mapping.get(k) for k in saved)
+    if skip:
+        run = save_mapping(run_id, MappingIn(mapping=mapping), actor, auto=True)["run"]
     return {"run": run, "fields": fields_out(fields), "sample": rows[:5], "saved_mapping": bool(saved),
-            "mapping_problems": mapping_errors(mapping, headers, fields)}
+            "mapping_problems": problems, "mapping_skipped": skip, "columns_matched": len(mapping)}
 
 
-def save_mapping(run_id, data: MappingIn):
+def save_mapping(run_id, data: MappingIn, actor=None, auto=False):
     mapping = {k: v for k, v in data.mapping.items() if v}
     with db_cursor() as cur:
         run = fetch_run(cur, run_id)
@@ -787,6 +811,9 @@ def save_mapping(run_id, data: MappingIn):
             cur.executemany("UPDATE val_rows SET input_data = %s, status = %s, skip_reason = %s WHERE row_id = %s", updates[i:i + 1000])
         cur.execute("""UPDATE val_runs SET mapping = %s, status = 'Mapped', ready_rows = %s, skipped_rows = %s WHERE run_id = %s""",
                     (jdump(mapping), len(updates) - len(skipped), len(skipped), run_id))
+        how = f"Applied the saved {run['gpo']} column mapping" if auto else "Saved the column mapping"
+        audit(cur, run_id, actor, "Column mapping", f"{how}: {len(updates) - len(skipped):,} rows ready, {len(skipped):,} skipped")
+        set_flow(cur, run_id, map_skipped=int(auto))
         run = run_out(fetch_run(cur, run_id))
     return {"run": run, "skipped": skipped[:200]}
 
@@ -809,6 +836,7 @@ def start_run(run_id, actor):
                     (version["version_id"], version["version_no"], actor["email"], run_id))
         if not cur.rowcount:
             raise HTTPException(409, "This run was already started.")
+        audit(cur, run_id, actor, "Run started", f"Started the checks with rules version {version['version_no']} on {run['ready_rows']:,} records")
         return run_out(fetch_run(cur, run_id))
 
 
@@ -822,6 +850,8 @@ def rerun(run_id, actor):
                        SELECT file_name, gpo, validation_type, run_mode, run_type, 'Mapped', file_columns, mapping, total_rows, ready_rows, skipped_rows, run_id, %s
                        FROM val_runs WHERE run_id = %s""", (actor["email"], run_id))
         new_id = cur.lastrowid
+        audit(cur, run_id, actor, "Check again", f"Checked {run['file_name']} again as batch {new_id}")
+        audit(cur, new_id, actor, "Upload", f"Created from batch {run_id} to check {run['file_name']} again")
         cur.execute("""INSERT INTO val_rows (run_id, row_no, raw_data, input_data, status, skip_reason)
                        SELECT %s, row_no, raw_data, input_data, IF(status = 'Skipped', 'Skipped', 'Pending'), skip_reason
                        FROM val_rows WHERE run_id = %s""", (new_id, run_id))
@@ -874,11 +904,17 @@ def execute_run(run_id):
         save_results(run_id, batch)
         with db_cursor() as cur:
             cur.execute("UPDATE val_runs SET status = 'Done', finished_at = NOW() WHERE run_id = %s", (run_id,))
+            cur.execute(f"""SELECT SUM(status = 'Done') AS done, SUM(status = 'Error') AS errors, SUM({REVIEW_SQL}) AS review
+                            FROM val_rows WHERE run_id = %s""", (run_id,))
+            n = {k: int(v or 0) for k, v in cur.fetchone().items()}
+            audit(cur, run_id, None, "Checks finished", f"{n['done']:,} records checked: {n['review']:,} need review, {n['errors']:,} errors",
+                  "Partial" if n["review"] or n["errors"] else "Success")
     except Exception as e:
         message = e.detail if isinstance(e, HTTPException) else str(e)
         with db_cursor() as cur:
             cur.execute("UPDATE val_runs SET status = 'Failed', error = %s, finished_at = NOW() WHERE run_id = %s",
                         (f"The run stopped: {message}"[:500], run_id))
+            audit(cur, run_id, None, "Checks stopped", f"The run stopped: {message}", "Failed")
 
 
 # ---------- Reading results ----------
@@ -893,8 +929,54 @@ def review_sql(p=""):
     return f"({p}status = 'Done' AND ({p}match_kind <> 'auto' OR ({p}cot_kind IS NOT NULL AND {p}cot_kind <> 'auto')))"
 
 
+def changed_sql(p=""):
+    return f"({p}status = 'Done' AND {p}record_data <> {p}input_data)"
+
+
 REVIEW_SQL = review_sql()
-HAS_REVIEW = f"EXISTS (SELECT 1 FROM val_rows v WHERE v.run_id = r.run_id AND {review_sql('v.')})"
+CHANGED_SQL = changed_sql()
+
+
+# ---------- Record edits: a person's Class of Trade and Outcome on top of what the rules decided ----------
+# Outcome values a person can pick. "Incomplete" is the rule result of a record the rules did not finish.
+OUTCOME_VALUES = ("Valid", "Changed", "Needs review", "Excluded")
+
+
+def edit_sql(t, col):
+    return f"(SELECT e.{col} FROM val_row_edits e WHERE e.run_id = {t}.run_id AND e.row_no = {t}.row_no)"
+
+
+def rule_result_sql(p=""):
+    return (f"(CASE WHEN {p}status <> 'Done' THEN 'Incomplete' WHEN {review_sql(p)} THEN 'Needs review' "
+            f"WHEN {changed_sql(p)} THEN 'Changed' ELSE 'Valid' END)")
+
+
+def cot_over_sql(t="val_rows"):
+    return f"(COALESCE({edit_sql(t, 'cot_overridden')}, 0) = 1)"
+
+
+def result_sql(t="val_rows"):
+    rule = rule_result_sql("" if t == "val_rows" else f"{t}.")
+    return f"COALESCE({edit_sql(t, 'outcome_override')}, IF({cot_over_sql(t)} AND {rule} = 'Valid', 'Changed', {rule}))"
+
+
+RULE_RESULT_SQL, RESULT_SQL, COT_OVER_SQL = rule_result_sql(), result_sql(), cot_over_sql()
+COT_EFFECTIVE_SQL = f"IF({COT_OVER_SQL}, {edit_sql('val_rows', 'cot_override')}, cot_value)"
+ROW_EXTRA = (f"{RULE_RESULT_SQL} AS rule_result, {RESULT_SQL} AS eff_result, {COT_OVER_SQL} AS cot_over, "
+             f"{edit_sql('val_rows', 'cot_override')} AS cot_edit, {edit_sql('val_rows', 'outcome_override')} AS out_edit, "
+             "(SELECT COUNT(*) FROM val_row_comments c WHERE c.run_id = val_rows.run_id AND c.row_no = val_rows.row_no) AS n_comments")
+# One tag per record on the batch Data tab; COT overridden can sit on top of any of them.
+TAG_RESULTS = {"valid": f"{RESULT_SQL} = 'Valid'", "needs": f"{RESULT_SQL} = 'Needs review'", "updated": f"{RESULT_SQL} = 'Changed'",
+               "cotover": COT_OVER_SQL, "excluded": f"{RESULT_SQL} = 'Excluded'",
+               "skipped": f"({RESULT_SQL} = 'Incomplete' AND status = 'Skipped')",
+               "errors": f"({RESULT_SQL} = 'Incomplete' AND status = 'Error')",
+               "pending": f"({RESULT_SQL} = 'Incomplete' AND status = 'Pending')"}
+TAG_LABELS = {"valid": "Auto-validated by business rules", "needs": "Needs review", "updated": "Changed", "cotover": "COT overridden",
+              "excluded": "Excluded", "skipped": "Skipped", "errors": "Errors", "pending": "Not checked"}
+# A batch needs review while any record's outcome is Needs review: a rule result no one has decided, or a person's choice.
+HAS_REVIEW = (f"(EXISTS (SELECT 1 FROM val_rows v WHERE v.run_id = r.run_id AND {review_sql('v.')} AND NOT EXISTS "
+              f"(SELECT 1 FROM val_row_edits e WHERE e.run_id = v.run_id AND e.row_no = v.row_no AND e.outcome_override IS NOT NULL)) "
+              f"OR EXISTS (SELECT 1 FROM val_row_edits e WHERE e.run_id = r.run_id AND e.outcome_override = 'Needs review'))")
 RUN_STATES = {
     "In progress": "r.status IN ('Uploaded', 'Mapped', 'Running')",
     "Needs review": f"r.status = 'Done' AND {HAS_REVIEW}",
@@ -919,20 +1001,97 @@ RUN_SORTS = {"batch": "r.run_id", "file": "r.file_name", "gpo": "r.gpo", "user":
              "date": "COALESCE(r.started_at, r.created_at)", "rows": "r.total_rows"}
 
 
+RUN_STATE_SQL = (f"(CASE WHEN r.status = 'Failed' THEN 'Failed' WHEN r.status <> 'Done' THEN 'In progress' "
+                 f"WHEN {HAS_REVIEW} THEN 'Needs review' ELSE 'Completed' END)")
+RUN_AUTO_SQL = (f"(SELECT ROUND(SUM(status = 'Done' AND NOT {review_sql('')}) / NULLIF(SUM(status = 'Done'), 0) * 100) "
+                f"FROM val_rows WHERE run_id = r.run_id)")
+# Column filters on the Validation history table: key -> (label, kind, SQL expression)
+RUN_COLUMNS = {
+    "batch": ("Batch", "text", "CAST(r.run_id AS CHAR)"),
+    "file": ("File", "text", "r.file_name"),
+    "gpo": ("GPO", "text", "COALESCE(r.gpo, '')"),
+    "validation": ("Validation", "text", "r.validation_type"),
+    "mode": ("Type", "text", "r.run_mode"),
+    "run_type": ("Run type", "text", "r.run_type"),
+    "user": ("Started by", "text", "COALESCE(r.started_by, r.created_by)"),
+    "status": ("Status", "text", RUN_STATE_SQL),
+    "rows": ("Rows", "number", "r.total_rows"),
+    "auto": ("Auto-matched", "number", RUN_AUTO_SQL),
+}
+RUN_NUMBER_MAX = 10_000_000
+
+
 class RunFilters(BaseModel):
     q: str | None = None
-    state: str | None = None
-    batch: int | None = None
-    file: str | None = None
-    gpo: str | None = None
-    user: str | None = None
-    validation_type: str | None = None
-    run_mode: str | None = None
-    run_type: str | None = None
-    min_rows: int | None = None
-    min_auto: int | None = None
+    columns: dict[str, dict] = Field(default_factory=dict)
     date_from: date | None = None
     date_to: date | None = None
+
+
+def parse_run_filters(text):
+    """Column filters as JSON: {"file": {"type": "contains", "filter": "oct"}, "rows": {"type": "inRange", "filter": 10, "filterTo": 50}}."""
+    if not text or not text.strip():
+        return {}
+    try:
+        data = json.loads(text)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        raise HTTPException(422, 'filters must be a JSON object such as {"file": {"type": "contains", "filter": "oct"}}.')
+    out = {}
+    for key, v in data.items():
+        if key not in RUN_COLUMNS:
+            raise HTTPException(422, f"Batches can't be filtered by {key}.")
+        label, kind, _ = RUN_COLUMNS[key]
+        if isinstance(v, (str, int)) and not isinstance(v, bool):
+            v = {"filter": v}
+        if not isinstance(v, dict):
+            raise HTTPException(422, f"The {label} filter isn't valid.")
+        op = v.get("type") or ("contains" if kind == "text" else "equals")
+        allowed = TEXT_OPS if kind == "text" else (*NUMBER_OPS, "inRange", *NO_VALUE_OPS)
+        if op not in allowed:
+            raise HTTPException(422, f"The {label} filter can't use {op}.")
+        values = [v.get("filter"), v.get("filterTo")]
+        if any(isinstance(x, (bool, list, dict)) for x in values):
+            raise HTTPException(422, f"The {label} filter isn't valid.")
+        value, value_to = ("" if x is None else str(x).strip() for x in values)
+        if max(len(value), len(value_to)) > FILTER_MAX:
+            raise HTTPException(422, f"The {label} filter can have at most {FILTER_MAX} characters.")
+        if op not in NO_VALUE_OPS and not value and not (op == "inRange" and value_to):
+            continue
+        if kind == "number":
+            for x in (value, value_to):
+                if x and (not x.isdigit() or int(x) > RUN_NUMBER_MAX):
+                    raise HTTPException(422, f"{label} is a whole number, such as 12.")
+            if op == "inRange" and value and value_to and int(value_to) < int(value):
+                raise HTTPException(422, f"In the {label} filter, To must be at least From.")
+        out[key] = {"type": op, "value": value, "value_to": value_to if op == "inRange" else ""}
+    return out
+
+
+def run_column_cond(key, f):
+    _, kind, expr = RUN_COLUMNS[key]
+    op, value = f["type"], f["value"]
+    if kind == "number":
+        if op == "blank":
+            return f"{expr} IS NULL", []
+        if op == "notBlank":
+            return f"{expr} IS NOT NULL", []
+        if op == "inRange":
+            conds, params = [], []
+            if value:
+                conds.append(f"{expr} >= %s")
+                params.append(int(value))
+            if f["value_to"]:
+                conds.append(f"{expr} <= %s")
+                params.append(int(f["value_to"]))
+            return " AND ".join(conds), params
+        return f"{expr} {NUMBER_OPS[op]} %s", [int(value)]
+    sign, pattern = TEXT_OPS[op]
+    text = value.lower()
+    if "LIKE" in sign:
+        text = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"LOWER({expr}) {sign} %s", [pattern.format(text) if op not in NO_VALUE_OPS else ""]
 
 
 def run_filters(f: RunFilters):
@@ -948,33 +1107,10 @@ def run_filters(f: RunFilters):
             cond += " OR r.run_id = %s"
             params.append(int(term))
         where.append(f"({cond})")
-    if f.state:
-        where.append(f"({RUN_STATES[f.state]})")
-    if f.batch is not None:
-        where.append("r.run_id = %s")
-        params.append(f.batch)
-    for value, column in ((f.file, "r.file_name"), (f.gpo, "COALESCE(r.gpo, '')")):
-        if value and value.strip():
-            where.append(f"LOWER({column}) LIKE %s")
-            params.append(like(value))
-    if f.user and f.user.strip():
-        where.append("LOWER(COALESCE(r.started_by, r.created_by)) LIKE %s")
-        params.append(like(f.user))
-    for value, column, allowed in ((f.validation_type, "r.validation_type", ("Member", "Relationship")),
-                                   (f.run_mode, "r.run_mode", ("Validate all", "Step by step")),
-                                   (f.run_type, "r.run_type", ("Ad hoc", "Scheduled"))):
-        if value and value.strip():
-            if value not in allowed:
-                raise HTTPException(422, f"{value!r} is not a valid filter value.")
-            where.append(f"{column} = %s")
-            params.append(value)
-    if f.min_rows is not None:
-        where.append("r.total_rows >= %s")
-        params.append(f.min_rows)
-    if f.min_auto is not None:
-        where.append(f"""COALESCE((SELECT ROUND(SUM(status = 'Done' AND NOT {review_sql('')}) / NULLIF(SUM(status = 'Done'), 0) * 100)
-                                   FROM val_rows WHERE run_id = r.run_id), -1) >= %s""")
-        params.append(f.min_auto)
+    for key, col in f.columns.items():
+        cond, extra = run_column_cond(key, col)
+        where.append(f"({cond})")
+        params += extra
     if f.date_from:
         where.append("COALESCE(r.started_at, r.created_at) >= %s")
         params.append(f.date_from)
@@ -989,7 +1125,7 @@ def run_counts(cur, runs):
         return {}
     ids = [r["run_id"] for r in runs]
     cur.execute(f"""SELECT run_id, SUM(status = 'Done') AS done_rows, SUM(status = 'Done' AND NOT {REVIEW_SQL}) AS auto_rows,
-                           SUM({REVIEW_SQL}) AS review_rows
+                           SUM({RESULT_SQL} = 'Needs review') AS review_rows
                     FROM val_rows WHERE run_id IN ({', '.join(['%s'] * len(ids))}) GROUP BY run_id""", ids)
     return {r["run_id"]: r for r in cur.fetchall()}
 
@@ -1064,9 +1200,17 @@ def export_runs(fmt, actor, f: RunFilters, sort="batch", desc=True):
 
 
 def runs_filter_text(f: RunFilters):
-    parts = [f"{label}: {value}" for label, value in (("Search", f.q), ("Status", f.state), ("Batch", f.batch), ("File", f.file),
-                                                          ("GPO", f.gpo), ("Started by", f.user), ("From", f.date_from), ("To", f.date_to))
-             if value not in (None, "")]
+    parts = [f"Search: {f.q.strip()}"] if f.q and f.q.strip() else []
+    for key, col in f.columns.items():
+        label, op = RUN_COLUMNS[key][0], col["type"]
+        if op in NO_VALUE_OPS:
+            parts.append(f"{label} {OP_TEXT[op]}")
+        elif op == "inRange":
+            low, high = col["value"], col["value_to"]
+            parts.append(f"{label} between {low} and {high}" if low and high else f"{label} {'at least ' + low if low else 'at most ' + high}")
+        else:
+            parts.append(f"{label} {OP_TEXT[op]} {col['value']}")
+    parts += [f"{label}: {value}" for label, value in (("From", f.date_from), ("To", f.date_to)) if value]
     return "; ".join(parts) or "None (all batches)"
 
 
@@ -1119,10 +1263,31 @@ def get_run(run_id):
         cur.execute("""SELECT status, match_outcome, cot_outcome, match_kind, cot_kind, COUNT(*) AS n FROM val_rows
                        WHERE run_id = %s GROUP BY status, match_outcome, cot_outcome, match_kind, cot_kind""", (run_id,))
         groups = cur.fetchall()
-        cur.execute(f"SELECT COUNT(*) AS n FROM val_rows WHERE run_id = %s AND {CHANGED_SQL}", (run_id,))
-        changed = cur.fetchone()["n"]
+        cur.execute(f"SELECT COUNT(*) AS n, COALESCE(SUM(NOT {REVIEW_SQL}), 0) AS auto_n FROM val_rows WHERE run_id = %s AND {CHANGED_SQL}",
+                    (run_id,))
+        found = cur.fetchone()
+        changed, auto_changed = found["n"], int(found["auto_n"] or 0)
+        cur.execute(f"""SELECT {RESULT_SQL} AS res, status, {COT_OVER_SQL} AS co, COUNT(*) AS n FROM val_rows
+                        WHERE run_id = %s GROUP BY res, status, co""", (run_id,))
+        tags = dict.fromkeys(TAG_RESULTS, 0)
+        for t in cur.fetchall():
+            n = int(t["n"])
+            key = {"Valid": "valid", "Needs review": "needs", "Changed": "updated", "Excluded": "excluded"}.get(t["res"]) or \
+                {"Skipped": "skipped", "Error": "errors", "Pending": "pending"}.get(t["status"], "pending")
+            tags[key] += n
+            if t["co"]:
+                tags["cotover"] += n
         cur.execute("SELECT raw_data FROM val_rows WHERE run_id = %s ORDER BY row_no LIMIT 5", (run_id,))
         sample = [jload(r["raw_data"]) for r in cur.fetchall()]
+        hints = None
+        if run["status"] in ("Uploaded", "Mapped"):
+            fields = file_fields(cur)
+            headers = jload(run["file_columns"]) or []
+            saved = saved_gpo_mapping(cur, run["gpo"], fields) if run["gpo"] else {}
+            by_name = {compact(h): h for h in headers}
+            hints = {"by_name": suggest_mapping(headers, fields),
+                     "saved": {k: by_name[compact(v)] for k, v in saved.items() if compact(v) in by_name},
+                     "saved_total": len(saved)}
         version = None
         if run["version_id"]:
             cur.execute("SELECT * FROM bs_versions WHERE version_id = %s", (run["version_id"],))
@@ -1149,14 +1314,14 @@ def get_run(run_id):
         known = [{**o, "count": counts.get(k, 0)} for k, o in outs_.items()]
         return known + [{**outcome_ref(outs_, k), "count": n} for k, n in counts.items() if k not in outs_]
 
-    return {"run": run_out(run), "version": version, "sample": sample, "checks": checks,
+    return {"run": run_out(run), "version": version, "sample": sample, "checks": checks, "mapping_hints": hints,
             "counts": {"rows": {s: by_status.get(s, 0) for s in ("Pending", "Skipped", "Done", "Error")},
                        "match": tally(outs["match"], by_match), "cot": tally(outs["cot"], by_cot),
-                       "needs_review": review, "auto": done - review, "changed": changed}}
+                       "needs_review": tags["needs"], "auto": done - review, "changed": changed,
+                       "auto_changed": auto_changed, "tags": tags}}
 
 
 ROW_TAGS = {"Skipped": "Skipped", "Error": "Error", "Pending": "Not checked"}
-CHANGED_SQL = "(status = 'Done' AND record_data <> input_data)"
 
 
 def needs_review(r):
@@ -1259,13 +1424,22 @@ def row_out(r, outs, detail=False, names=None):
     if "match_kind" in r:
         out.update(tag=row_tag(r), changed=r["status"] == "Done" and bool(changes), rule=rule_used(trace),
                    why=review_reasons(r, outs, trace, names or {}))
+    if "eff_result" in r:
+        over = bool(r["cot_over"])
+        out["cot"]["rule_value"] = r["cot_value"] or ""
+        if over:
+            out["cot"]["value"] = r["cot_edit"] or ""
+        out.update(result=r["eff_result"], rule_result=r["rule_result"], cot_over=over, out_edit=r["out_edit"] is not None,
+                   comments=int(r["n_comments"] or 0))
     if detail:
         out.update(raw=jload(r["raw_data"]) or {}, record=record, trace=trace)
     return out
 
 
-def row_filters(run_id, match=None, cot=None, status=None, review=None, q=None, changed=None):
+def row_filters(run_id, match=None, cot=None, status=None, review=None, q=None, changed=None, tag=None):
     where, params = ["run_id = %s"], [run_id]
+    if tag:
+        where.append(f"({TAG_RESULTS[tag]})")
     if match:
         where.append("match_outcome = %s")
         params.append(match)
@@ -1280,13 +1454,15 @@ def row_filters(run_id, match=None, cot=None, status=None, review=None, q=None, 
     if changed is not None:
         where.append(CHANGED_SQL if changed else f"NOT {CHANGED_SQL}")
     if q and q.strip():
-        where.append("(LOWER(CAST(input_data AS CHAR)) LIKE %s OR LOWER(CAST(matched AS CHAR)) LIKE %s)")
-        params += [like(q)] * 2
+        where.append("(LOWER(CAST(input_data AS CHAR)) LIKE %s OR LOWER(CAST(matched AS CHAR)) LIKE %s"
+                     " OR LOWER(COALESCE(CAST(JSON_EXTRACT(trace, '$.match[*].name', '$.match[*].branch_name') AS CHAR), '')) LIKE %s OR LOWER(COALESCE(skip_reason, '')) LIKE %s"
+                     " OR LOWER(COALESCE(error, '')) LIKE %s)")
+        params += [like(q)] * 5
     return " AND ".join(where), params
 
 
-def list_rows(run_id, page, size, match=None, cot=None, status=None, review=None, q=None, changed=None):
-    sql_where, params = row_filters(run_id, match, cot, status, review, q, changed)
+def list_rows(run_id, page, size, match=None, cot=None, status=None, review=None, q=None, changed=None, tag=None):
+    sql_where, params = row_filters(run_id, match, cot, status, review, q, changed, tag)
     with db_cursor() as cur:
         run = fetch_run(cur, run_id)
         outs = run_outcomes(cur, run)
@@ -1294,7 +1470,7 @@ def list_rows(run_id, page, size, match=None, cot=None, status=None, review=None
         cur.execute(f"SELECT COUNT(*) AS n FROM val_rows WHERE {sql_where}", params)
         total = cur.fetchone()["n"]
         cur.execute(f"""SELECT row_no, status, skip_reason, error, input_data, record_data, matched, match_outcome, match_kind,
-                               cot_outcome, cot_kind, cot_value, trace
+                               cot_outcome, cot_kind, cot_value, trace, {ROW_EXTRA}
                         FROM val_rows WHERE {sql_where} ORDER BY row_no LIMIT %s OFFSET %s""", [*params, size, (page - 1) * size])
         rows = cur.fetchall()
     return {"total": total, "page": page, "size": size, "rows": [row_out(r, outs, names=names) for r in rows]}
@@ -1304,10 +1480,11 @@ def get_row(run_id, row_no):
     with db_cursor() as cur:
         run = fetch_run(cur, run_id)
         outs = run_outcomes(cur, run)
-        cur.execute("SELECT * FROM val_rows WHERE run_id = %s AND row_no = %s", (run_id, row_no))
+        cur.execute(f"SELECT *, {ROW_EXTRA} FROM val_rows WHERE run_id = %s AND row_no = %s", (run_id, row_no))
         row = cur.fetchone()
         if not row:
             raise HTTPException(404, f"Row {row_no} not found in run {run_id}.")
+        comments, history = row_notes(cur, run_id, row_no)
         catalog = load_catalog(cur)["sources"]
         sources = {k: s for k, s in catalog.items() if s["is_active"]}
         cur.execute("""SELECT (SELECT MAX(row_no) FROM val_rows WHERE run_id = %s AND row_no < %s) AS prev,
@@ -1315,7 +1492,8 @@ def get_row(run_id, row_no):
                               (SELECT COUNT(*) FROM val_rows WHERE run_id = %s) AS total""", (run_id, row_no, run_id, row_no, run_id))
         nav = cur.fetchone()
     out = row_out(row, outs, detail=True, names={k: short_name(s["name"]) for k, s in catalog.items()})
-    out.update(sources=source_results(out["trace"], out["matched"], sources), prev=nav["prev"], next=nav["next"], total=nav["total"])
+    out.update(sources=source_results(out["trace"], out["matched"], sources), prev=nav["prev"], next=nav["next"], total=nav["total"],
+               comment_list=comments, history=history, editable=run["status"] != "Running")
     return out
 
 
@@ -1467,6 +1645,7 @@ def export_rows(run_id, fmt, actor, match=None, cot=None, status=None, review=No
                 break
             lines += [export_line(r, outs, keys, fields, sources, names) for r in chunk]
             last = chunk[-1]["row_no"]
+        audit(cur, run_id, actor, "Export", f"Exported {len(lines):,} record{'' if len(lines) == 1 else 's'} to {fmt.upper()}")
     head = export_head(keys, fields, sources)
     if fmt == "csv":
         return f"batch_{run_id}_data.csv", export_csv(head, lines)
@@ -1476,8 +1655,12 @@ def export_rows(run_id, fmt, actor, match=None, cot=None, status=None, review=No
 # ---------- All records: one wide grid with the GPO file, each data source and the outcome ----------
 
 RESULTS = {"review": REVIEW_SQL, "auto": f"(status = 'Done' AND NOT {REVIEW_SQL})", "changed": CHANGED_SQL,
-           "Skipped": "status = 'Skipped'", "Error": "status = 'Error'", "Pending": "status = 'Pending'"}
-RESULT_LABELS = {"review": "Needs review", "auto": "No action needed", "changed": "Changed by the rules", "Skipped": "Skipped",
+           # one tag per record, as on the batch Data tab: Auto-validated, Needs review or Changed
+           "valid": f"(status = 'Done' AND NOT {REVIEW_SQL} AND NOT {CHANGED_SQL})",
+           "updated": f"({CHANGED_SQL} AND NOT {REVIEW_SQL})",
+           "Skipped": "status = 'Skipped'", "Error": "status = 'Error'", "Pending": "status = 'Pending'", **TAG_RESULTS}
+RESULT_LABELS = {**TAG_LABELS, "review": "Needs review", "auto": "No action needed", "changed": "Changed by the rules",
+                 "valid": "Auto-validated by business rules", "updated": "Changed", "Skipped": "Skipped",
                  "Error": "Errors", "Pending": "Not checked"}
 TAG_SQL = {"Needs review": RESULTS["review"], "No action needed": RESULTS["auto"], "Skipped": RESULTS["Skipped"],
            "Error": RESULTS["Error"], "Not checked": RESULTS["Pending"]}
@@ -1494,7 +1677,8 @@ OP_TEXT = {"contains": "contains", "notContains": "does not contain", "equals": 
            "startsWith": "starts with", "endsWith": "ends with", "blank": "is empty", "notBlank": "is not empty",
            "greaterThan": "more than", "greaterThanOrEqual": "at least", "lessThan": "less than", "lessThanOrEqual": "at most"}
 NO_VALUE_OPS = ("blank", "notBlank")
-GRID_SELECT = ("row_id, row_no, status, skip_reason, error, input_data, record_data, matched, match_outcome, match_kind, "
+GRID_SELECT = (f"{ROW_EXTRA}, "
+               "row_id, row_no, status, skip_reason, error, input_data, record_data, matched, match_outcome, match_kind, "
                "cot_outcome, cot_kind, cot_value, trace")
 
 
@@ -1586,12 +1770,15 @@ def grid_spec(cur, run):
         grid_col("why", "Why it needs review", sortable=False, show="open"),
         grid_col("changes", "Changed by the rules", sortable=False, show="open"),
         grid_col("reason", "Skipped or error reason", sortable=False, show="open")]})
-    cot = [grid_col("cot_value", "Final COT", "text", compare="f.cot" if "cot" in keys else None)]
+    cot = [grid_col("cot_value", "Final COT", "text", compare="f.cot" if "cot" in keys else None),
+           grid_col("cot_rule", "Class of Trade by rule", "text", show="open")]
     if trees["cot"]:
         cot.append(grid_col("cot", "Class of Trade result", "set", show="open", kind="outcome", options=outcome_options(outs["cot"])))
     groups.append({"key": "cot", "label": "Class of Trade", "columns": cot})
     groups.append({"key": "outcome", "label": "Outcome", "columns": [
-        grid_col("tag", "Result", "set", kind="tag", pin="right", options=[{"value": t, "label": t} for t in TAG_SQL])]})
+        grid_col("outcome", "Outcome", "set", show="open", options=[{"value": o, "label": o} for o in (*OUTCOME_VALUES, "Incomplete")]),
+        grid_col("comments", "Comments", sortable=False, show="open"),
+        grid_col("tag", "Rule result", "set", kind="tag", pin="right", options=[{"value": t, "label": t} for t in TAG_SQL])]})
 
     index = {c["key"]: c for g in groups for c in g["columns"]}
     return groups, {"index": index, "outs": outs, "fields": fields, "keys": keys, "sources": sources, "names": names}
@@ -1603,6 +1790,8 @@ def json_path(*parts):
 
 def value_expr(key):
     if key == "cot_value":
+        return f"COALESCE({COT_EFFECTIVE_SQL}, '')", []
+    if key == "cot_rule":
         return "COALESCE(cot_value, '')", []
     if key.startswith("f."):
         return "COALESCE(JSON_UNQUOTE(JSON_EXTRACT(input_data, %s)), '')", [json_path(key[2:])]
@@ -1654,6 +1843,9 @@ def grid_where(run_id, index, query: RecordQuery):
                 raise HTTPException(422, f"{value} is not one of the {c['label']} values.")
             if key == "tag":
                 where.append(f"({TAG_SQL[value]})")
+            elif key == "outcome":
+                where.append(f"{RESULT_SQL} = %s")
+                params.append(value)
             elif key in ("match", "cot"):
                 where.append(f"{key}_outcome = %s")
                 params.append(value)
@@ -1682,6 +1874,8 @@ def grid_order(index, query: RecordQuery):
         raise HTTPException(422, f"Records can't be sorted by {key}.")
     if key == "tag":
         expr, params = TAG_ORDER, []
+    elif key == "outcome":
+        expr, params = RESULT_SQL, []
     elif key in ("match", "cot"):
         expr = "CASE " + " ".join("WHEN " + f"{key}_outcome = %s THEN %s" for _ in c["options"]) + f" ELSE {key}_outcome END" \
             if c["options"] else f"{key}_outcome"
@@ -1706,7 +1900,9 @@ def grid_row(r, g):
     changed = done and any(inp.get(k, "") != v for k, v in record.items())
     row = {"row_no": r["row_no"], "status": r["status"], "tag": row_tag(r), "changed": changed,
            "rule": f"{rule['node']} › {rule['branch']}" if rule else "", "score": rule["score"] if rule else None,
-           "cot_value": r["cot_value"] or "", "match": r["match_outcome"] or "", "cot": r["cot_outcome"] or "",
+           "cot_value": (r["cot_edit"] if r["cot_over"] else r["cot_value"]) or "", "cot_rule": r["cot_value"] or "",
+           "outcome": r["eff_result"], "comments": int(r["n_comments"] or 0),
+           "match": r["match_outcome"] or "", "cot": r["cot_outcome"] or "",
            "why": "; ".join(review_reasons(r, g["outs"], trace, g["names"])),
            "changes": change_text(record, inp, g["fields"]) if done else "", "reason": r["skip_reason"] or r["error"] or ""}
     for k in g["keys"]:
@@ -1775,11 +1971,21 @@ def export_records(run_id, fmt, actor, query: RecordQuery):
         ids = [r["row_id"] for r in cur.fetchall()]
         lines = []
         keys = [c["key"] for grp in groups for c in grp["columns"]]
+        # The file carries each record's comments in full ("Name: text | ..."), not just how many there are.
+        cur.execute("""SELECT row_no, author_name, body FROM val_row_comments WHERE run_id = %s
+                       ORDER BY row_no, created_at, comment_id""", (run_id,))
+        notes = {}
+        for c in cur.fetchall():
+            notes.setdefault(c["row_no"], []).append(f"{c['author_name']}: {c['body']}")
         for i in range(0, len(ids), EXPORT_CHUNK):
             part = ids[i:i + EXPORT_CHUNK]
             cur.execute(f"SELECT {GRID_SELECT} FROM val_rows WHERE row_id IN ({', '.join(['%s'] * len(part))})", part)
-            found = {r["row_id"]: grid_row(r, g) for r in cur.fetchall()}
+            found = {}
+            for r in cur.fetchall():
+                found[r["row_id"]] = grid_row(r, g)
+                found[r["row_id"]]["comments"] = " | ".join(notes.get(r["row_no"], []))
             lines += [[export_cell(k, found[x], g) for k in keys] for x in part if x in found]
+        audit(cur, run_id, actor, "Export", f"Exported {len(lines):,} record{'' if len(lines) == 1 else 's'} to {fmt.upper()}. Filters: {records_filter_text(g, query)}")
     plain = ("member", "outcome", "rule")
     head = [c["label"] if grp["key"] in plain else f"{grp['label']} · {c['label']}" for grp in groups for c in grp["columns"]]
     if fmt == "csv":
@@ -1829,3 +2035,222 @@ def test_record(data: TestRecordIn):
             "cot": {"outcome": outcome_ref(outs["cot"], res["cot_outcome"]), "value": res["cot_value"] or ""},
             "matched": res["matched"], "changes": res["changes"], "notes": res["notes"],
             "trace": {"match": res["match_steps"], "cot": res["cot"]}}
+
+
+# ---------- Record edits, comments, change history and the batch audit log ----------
+
+REVIEW_TABLES = (
+    """CREATE TABLE IF NOT EXISTS val_row_edits (
+         run_id INT NOT NULL,
+         row_no INT NOT NULL,
+         cot_overridden TINYINT(1) NOT NULL DEFAULT 0,
+         cot_override VARCHAR(100) NULL,
+         outcome_override VARCHAR(20) NULL,
+         updated_by VARCHAR(255) NOT NULL,
+         updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+         PRIMARY KEY (run_id, row_no),
+         CONSTRAINT fk_val_row_edits_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS val_row_history (
+         history_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+         run_id INT NOT NULL,
+         row_no INT NOT NULL,
+         change_text VARCHAR(500) NOT NULL,
+         changed_by VARCHAR(255) NOT NULL,
+         changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+         KEY ix_val_row_history_row (run_id, row_no),
+         CONSTRAINT fk_val_row_history_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS val_row_comments (
+         comment_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+         run_id INT NOT NULL,
+         row_no INT NOT NULL,
+         author_email VARCHAR(255) NOT NULL,
+         author_name VARCHAR(255) NOT NULL,
+         body TEXT NOT NULL,
+         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+         edited_at DATETIME NULL,
+         KEY ix_val_row_comments_row (run_id, row_no),
+         CONSTRAINT fk_val_row_comments_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS val_audit (
+         audit_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+         run_id INT NULL,
+         at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+         user_email VARCHAR(255) NULL,
+         user_name VARCHAR(255) NOT NULL,
+         action VARCHAR(60) NOT NULL,
+         result VARCHAR(20) NOT NULL DEFAULT 'Success',
+         details VARCHAR(1000) NOT NULL DEFAULT '',
+         KEY ix_val_audit_run (run_id, at),
+         CONSTRAINT fk_val_audit_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE)""",
+    # Where an ad hoc batch is in its five steps: mapping skipped by a saved GPO mapping, checks run (step by step), staged.
+    """CREATE TABLE IF NOT EXISTS val_run_flow (
+         run_id INT NOT NULL PRIMARY KEY,
+         map_skipped TINYINT(1) NOT NULL DEFAULT 0,
+         checks_run JSON NULL,
+         staged_by VARCHAR(255) NULL,
+         staged_at DATETIME NULL,
+         CONSTRAINT fk_val_run_flow_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE)""",
+    # One decision per review item (a record and the check that needs a person), made in the Review step.
+    """CREATE TABLE IF NOT EXISTS val_decisions (
+         run_id INT NOT NULL,
+         item_key VARCHAR(60) NOT NULL,
+         row_no INT NOT NULL,
+         check_key VARCHAR(20) NOT NULL,
+         decision VARCHAR(160) NOT NULL,
+         label VARCHAR(300) NOT NULL,
+         comment VARCHAR(300) NULL,
+         decided_by VARCHAR(255) NOT NULL,
+         decided_name VARCHAR(255) NOT NULL,
+         decided_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+         PRIMARY KEY (run_id, item_key),
+         KEY ix_val_decisions_row (run_id, row_no),
+         CONSTRAINT fk_val_decisions_run FOREIGN KEY (run_id) REFERENCES val_runs (run_id) ON DELETE CASCADE)""",
+)
+_tables_ready = False
+
+
+def ensure_tables():
+    """Create the record-edit, comment and audit tables once per process (also in validation.sql)."""
+    global _tables_ready
+    if _tables_ready:
+        return
+    with db_cursor() as cur:
+        for ddl in REVIEW_TABLES:
+            cur.execute(ddl)
+    _tables_ready = True
+
+
+def actor_name(actor):
+    return (actor or {}).get("name") or (actor or {}).get("email") or "System"
+
+
+def audit(cur, run_id, actor, action, details="", result="Success"):
+    ensure_tables()
+    cur.execute("INSERT INTO val_audit (run_id, user_email, user_name, action, result, details) VALUES (%s, %s, %s, %s, %s, %s)",
+                (run_id, (actor or {}).get("email"), actor_name(actor)[:255], action[:60], result, (details or "")[:1000]))
+
+
+def flow_row(cur, run_id):
+    ensure_tables()
+    cur.execute("SELECT map_skipped, checks_run, staged_by, staged_at FROM val_run_flow WHERE run_id = %s", (run_id,))
+    r = cur.fetchone() or {}
+    return {"map_skipped": bool(r.get("map_skipped")), "checks_run": jload(r.get("checks_run")) or [],
+            "staged_by": r.get("staged_by"), "staged_at": r.get("staged_at")}
+
+
+def set_flow(cur, run_id, **vals):
+    ensure_tables()
+    vals = {k: jdump(v) if k == "checks_run" else v for k, v in vals.items()}
+    cols = ", ".join(vals)
+    marks = ", ".join(["%s"] * len(vals))
+    updates = ", ".join(f"{k} = VALUES({k})" for k in vals)
+    cur.execute(f"INSERT INTO val_run_flow (run_id, {cols}) VALUES (%s, {marks}) ON DUPLICATE KEY UPDATE {updates}",
+                (run_id, *vals.values()))
+
+
+def run_audit(run_id):
+    with db_cursor() as cur:
+        fetch_run(cur, run_id)
+        cur.execute("""SELECT audit_id, at, user_name, user_email, action, result, details FROM val_audit
+                       WHERE run_id = %s ORDER BY at DESC, audit_id DESC LIMIT 2000""", (run_id,))
+        return {"run_id": run_id, "entries": cur.fetchall()}
+
+
+def row_notes(cur, run_id, row_no):
+    cur.execute("""SELECT comment_id, author_email, author_name, body, created_at, edited_at FROM val_row_comments
+                   WHERE run_id = %s AND row_no = %s ORDER BY created_at, comment_id""", (run_id, row_no))
+    comments = cur.fetchall()
+    cur.execute("""SELECT history_id, change_text, changed_by, changed_at FROM val_row_history
+                   WHERE run_id = %s AND row_no = %s ORDER BY changed_at DESC, history_id DESC""", (run_id, row_no))
+    return comments, cur.fetchall()
+
+
+def fetch_row_state(cur, run_id, row_no):
+    cur.execute(f"SELECT row_no, status, cot_value, {ROW_EXTRA} FROM val_rows WHERE run_id = %s AND row_no = %s", (run_id, row_no))
+    row = cur.fetchone()
+    if not row:
+        raise HTTPException(404, f"Row {row_no} not found in batch {run_id}.")
+    return row
+
+
+def edit_row(run_id, row_no, data: RowEditIn, actor):
+    sent = data.model_fields_set & {"cot", "outcome"}
+    if not sent:
+        raise HTTPException(422, "Send a Class of Trade or an Outcome to change.")
+    name = actor_name(actor)
+    with db_cursor() as cur:
+        run = fetch_run(cur, run_id)
+        if run["status"] == "Running":
+            raise HTTPException(409, "The checks are still running. Change records when they finish.")
+        r = fetch_row_state(cur, run_id, row_no)
+        rule_cot = r["cot_value"] or ""
+        cot_over, cot_value = bool(r["cot_over"]), (r["cot_edit"] or "") if r["cot_over"] else rule_cot
+        out_override = r["out_edit"]
+        notes = []
+        if "cot" in sent:
+            new = (data.cot or "").strip()
+            if new != cot_value:
+                if new and new != rule_cot and new not in load_catalog(cur)["cot_classes"]:
+                    raise HTTPException(422, f"{new} isn't a Class of Trade in Business setup.")
+                notes.append(("COT override", f"Class of Trade: {cot_value or 'empty'} → {new or 'empty'}"))
+                cot_value, cot_over = new, new != rule_cot
+        if "outcome" in sent:
+            new = (data.outcome or "").strip()
+            allowed = (*OUTCOME_VALUES, "Incomplete") if r["rule_result"] == "Incomplete" else OUTCOME_VALUES
+            if new not in allowed:
+                raise HTTPException(422, f"Outcome must be one of: {', '.join(allowed)}.")
+            implied = "Changed" if cot_over and r["rule_result"] == "Valid" else r["rule_result"]
+            before = out_override or ("Changed" if bool(r["cot_over"]) and r["rule_result"] == "Valid" else r["rule_result"])
+            if new != before:
+                notes.append(("Outcome change", f"Outcome: {before} → {new}"))
+            out_override = None if new == implied else new
+        if not notes:
+            return {"run_id": run_id, "row_no": row_no, "changed": False}
+        cur.execute("""INSERT INTO val_row_edits (run_id, row_no, cot_overridden, cot_override, outcome_override, updated_by)
+                       VALUES (%s, %s, %s, %s, %s, %s)
+                       ON DUPLICATE KEY UPDATE cot_overridden = VALUES(cot_overridden), cot_override = VALUES(cot_override),
+                                               outcome_override = VALUES(outcome_override), updated_by = VALUES(updated_by)""",
+                    (run_id, row_no, int(cot_over), cot_value if cot_over else None, out_override, name))
+        cur.execute("""DELETE FROM val_row_edits WHERE run_id = %s AND row_no = %s AND cot_overridden = 0
+                       AND outcome_override IS NULL""", (run_id, row_no))
+        for action, text in notes:
+            cur.execute("INSERT INTO val_row_history (run_id, row_no, change_text, changed_by) VALUES (%s, %s, %s, %s)",
+                        (run_id, row_no, text, name))
+            audit(cur, run_id, actor, action, f"Row {row_no}: {text}")
+    return {"run_id": run_id, "row_no": row_no, "changed": True}
+
+
+def add_comment(run_id, row_no, data: CommentIn, actor):
+    with db_cursor() as cur:
+        fetch_run(cur, run_id)
+        fetch_row_state(cur, run_id, row_no)
+        cur.execute("INSERT INTO val_row_comments (run_id, row_no, author_email, author_name, body) VALUES (%s, %s, %s, %s, %s)",
+                    (run_id, row_no, actor["email"], actor_name(actor)[:255], data.text))
+        comment_id = cur.lastrowid
+        audit(cur, run_id, actor, "Comment", f"Comment on row {row_no}")
+    return {"comment_id": comment_id}
+
+
+def own_comment(cur, run_id, row_no, comment_id, actor):
+    cur.execute("SELECT author_email FROM val_row_comments WHERE comment_id = %s AND run_id = %s AND row_no = %s",
+                (comment_id, run_id, row_no))
+    c = cur.fetchone()
+    if not c:
+        raise HTTPException(404, "This comment was deleted.")
+    if c["author_email"].lower() != actor["email"].lower():
+        raise HTTPException(403, "You can change only your own comments.")
+
+
+def edit_comment(run_id, row_no, comment_id, data: CommentIn, actor):
+    with db_cursor() as cur:
+        own_comment(cur, run_id, row_no, comment_id, actor)
+        cur.execute("UPDATE val_row_comments SET body = %s, edited_at = NOW() WHERE comment_id = %s", (data.text, comment_id))
+        audit(cur, run_id, actor, "Comment edited", f"Edited a comment on row {row_no}")
+    return {"comment_id": comment_id}
+
+
+def delete_comment(run_id, row_no, comment_id, actor):
+    with db_cursor() as cur:
+        own_comment(cur, run_id, row_no, comment_id, actor)
+        cur.execute("DELETE FROM val_row_comments WHERE comment_id = %s", (comment_id,))
+        audit(cur, run_id, actor, "Comment deleted", f"Deleted a comment on row {row_no}")
+    return {"comment_id": comment_id}

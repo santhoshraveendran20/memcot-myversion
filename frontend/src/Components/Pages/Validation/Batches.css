@@ -1,5 +1,5 @@
 .vr-batches {
-  min-width: 1560px;
+  min-width: 1680px;
 }
 
 .vr-batches .vr-col-file .vr-name {
@@ -13,15 +13,15 @@
 }
 
 .vr-batches .vr-col-batch {
-  width: 76px;
+  width: 104px;
 }
 
 .vr-batches .vr-col-gpo {
-  width: 116px;
+  width: 130px;
 }
 
 .vr-batches .vr-col-validation {
-  width: 114px;
+  width: 124px;
 }
 
 .vr-batches .vr-col-mode {
@@ -45,7 +45,7 @@
 }
 
 .vr-batches .vr-col-num {
-  width: 92px;
+  width: 108px;
 }
 
 .vr-batches .vr-col-auto {
@@ -74,16 +74,25 @@
 }
 
 .vr-batches .vr-filter-row td {
-  padding-top: 6px;
-  padding-bottom: 8px;
-  background: var(--bg-primary);
-  vertical-align: top;
+  height: 42px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--table-header-bg);
+  vertical-align: middle;
 }
 
-.vr-colfilter.mc-input {
-  min-height: 34px;
-  padding: 4px 8px;
-  font-size: 13px;
+.vr-batches .vr-filter-row .vr-drf-btn {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+}
+
+.vr-batches .vr-filter-row .vr-drf-x {
+  width: 26px;
+  height: 26px;
+  flex: none;
 }
 
 .vr-cell-state {

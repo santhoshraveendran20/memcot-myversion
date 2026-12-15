@@ -1,9 +1,10 @@
-import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Circle, CircleDashed, CircleSlash, Info, Pencil, Tags, XCircle } from "lucide-react";
 import LoadingSkeleton from "../../common/LoadingSkeleton";
 import { buildCtx } from "../BusinessSetup/treeModel";
-import { useValidationCatalog } from "./actions";
-import { CotDecision, Outcome, Trace } from "./TraceView";
-import { TAG_CHIP, differs, plural, scoreBand } from "./validationData";
+import { useCanEditRecords, useRecordEdit, useValidationCatalog } from "./actions";
+import { CommentsCard, CotSelect, HistoryCard, OutcomeSelect } from "./RecordEdits";
+import { Outcome } from "./TraceView";
+import { differs, editChips, plural, recordTag, scoreBand } from "./validationData";
 import "./RecordDetail.css";
 
 const SOURCE_CHIP = {
@@ -28,24 +29,48 @@ export function RuleText({ rule }) {
   );
 }
 
+const TAG_ICONS = {
+  ok: CheckCircle2,
+  review: AlertCircle,
+  changed: Pencil,
+  error: XCircle,
+  skipped: CircleDashed,
+  excluded: CircleSlash,
+  cot: Tags,
+  none: Circle,
+};
+
+function TagChip({ tag: [label, cls, icon] }) {
+  const Icon = TAG_ICONS[icon] || Circle;
+  return (
+    <span className={`mc-chip ${cls}`}>
+      <Icon size={14} aria-hidden="true" />
+      {label}
+    </span>
+  );
+}
+
 export function ResultTags({ row }) {
   return (
     <span className="vr-tags">
-      <span className={`mc-chip ${TAG_CHIP[row.tag] || "mc-chip--neutral"}`}>{row.tag}</span>
-      {row.changed && <span className="mc-chip mc-chip--info">Changed by the rules</span>}
+      <TagChip tag={recordTag(row)} />
+      {editChips(row).map((t) => (
+        <TagChip key={t[0]} tag={t} />
+      ))}
     </span>
   );
 }
 
 function DecisionBanner({ row }) {
-  if (row.tag === "Needs review") {
+  if (row.result === "Changed" || row.result === "Excluded") return null;
+  if (row.result === "Needs review") {
     return (
       <div className="mc-banner mc-banner--warn">
         <AlertTriangle size={18} />
         <div className="mc-banner-body">
           <b>Why it needs review</b>
           <ul className="vr-why">
-            {row.why.map((w) => (
+            {(row.why.length ? row.why : ["Waiting for a decision"]).map((w) => (
               <li key={w}>{w}</li>
             ))}
           </ul>
@@ -53,13 +78,13 @@ function DecisionBanner({ row }) {
       </div>
     );
   }
-  if (row.tag === "No action needed") {
+  if (row.result === "Valid") {
     return (
       <div className="mc-banner mc-banner--ok">
         <CheckCircle2 size={18} />
         <div className="mc-banner-body">
-          <b>No action needed</b>
-          <span>The decision tree accepted this record. No one needs to check it.</span>
+          <b>Auto-validated by business rules</b>
+          <span>No one needed to check this record.</span>
         </div>
       </div>
     );
@@ -162,15 +187,17 @@ function SourcesTable({ row, fieldLabel }) {
   );
 }
 
-export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
+const RULE_CHIP = { Valid: "mc-chip--ok", "Needs review": "mc-chip--warn", Changed: "mc-chip--warn", Incomplete: "mc-chip--neutral" };
+
+export default function RecordDetail({ run, row, headingLevel = 2, idPrefix = "rd" }) {
   const { data: catalog } = useValidationCatalog();
+  const { canEdit, user } = useCanEditRecords(run);
+  const { save, saving } = useRecordEdit(run.run_id);
   const ctxMatch = catalog ? buildCtx(catalog, "match") : null;
-  const ctxCot = catalog ? buildCtx(catalog, "cot") : null;
   if (!ctxMatch) return <LoadingSkeleton rows={8} />;
 
   const H = `h${headingLevel}`;
   const S = `h${headingLevel + 1}`;
-  const sourceName = (k) => catalog.sources.find((s) => s.key === k)?.name || k;
   const fieldLabel = (f) => ctxMatch.fileLabel[f] || (f === "cot" ? "Class of Trade" : f);
   const mapped = Object.entries(run.mapping || {}).filter(([, col]) => col);
   const mappedCols = new Set(mapped.map(([, col]) => col));
@@ -180,7 +207,6 @@ export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
   const empty = shown.filter((k) => !filled.includes(k));
   const otherCols = Object.entries(row.raw || {}).filter(([col, v]) => !mappedCols.has(col) && String(v ?? "").trim());
   const changes = Object.entries(row.changes || {});
-  const cot = row.trace?.cot;
 
   return (
     <div className="vr-rec">
@@ -205,34 +231,35 @@ export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
             </div>
             <div className="mc-card-body">
               <DecisionBanner row={row} />
-              {row.status === "Done" && (
-                <dl className="vr-details">
-                  <div>
-                    <dt>Business rule</dt>
-                    <dd>
-                      <RuleText rule={row.rule} />
-                    </dd>
-                  </div>
+              <dl className="vr-details">
+                <div>
+                  <dt>Business rule</dt>
+                  <dd>
+                    <RuleText rule={row.rule} />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Rule result</dt>
+                  <dd>
+                    <span className={`mc-chip ${RULE_CHIP[row.rule_result] || "mc-chip--neutral"}`}>{row.rule_result}</span>
+                  </dd>
+                </div>
+                {row.status === "Done" && (
                   <div>
                     <dt>Decision tree result</dt>
                     <dd>
                       <Outcome outcome={row.match} />
                     </dd>
                   </div>
-                  <div>
-                    <dt>Class of Trade result</dt>
-                    <dd>
-                      <Outcome outcome={row.cot.outcome} fallback="Not checked, no source record matched" />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Class of Trade</dt>
-                    <dd>
-                      {row.cot.value || <span className="mc-caption">Not set</span>}
-                      {differs(row.input.cot, row.cot.value) && <span className="mc-caption vr-cell-note">GPO file: {row.input.cot}</span>}
-                    </dd>
-                  </div>
-                  {changes.length > 0 && (
+                )}
+                <div>
+                  <dt>Class of Trade by rule</dt>
+                  <dd>
+                    {row.cot.rule_value || <span className="mc-caption">—</span>}
+                    {differs(row.input.cot, row.cot.rule_value) && <span className="mc-caption vr-cell-note">GPO file: {row.input.cot}</span>}
+                  </dd>
+                </div>
+                {changes.length > 0 && (
                     <div>
                       <dt>Changed by the rules</dt>
                       <dd>
@@ -244,9 +271,41 @@ export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
                           ))}
                         </ul>
                       </dd>
-                    </div>
-                  )}
-                </dl>
+                  </div>
+                )}
+              </dl>
+              <div className="vr-edit-grid">
+                <div className="mc-field">
+                  <label className="mc-field-label" htmlFor={`${idPrefix}-cot`}>
+                    Class of Trade
+                  </label>
+                  <CotSelect
+                    id={`${idPrefix}-cot`}
+                    row={row}
+                    disabled={!canEdit || saving === row.row_no}
+                    onChange={(v) => save(row, { cot: v })}
+                  />
+                  {row.cot_over && <span className="mc-hint">Overridden. The rule gave {row.cot.rule_value || "no value"}.</span>}
+                </div>
+                <div className="mc-field">
+                  <label className="mc-field-label" htmlFor={`${idPrefix}-out`}>
+                    Outcome
+                  </label>
+                  <OutcomeSelect
+                    id={`${idPrefix}-out`}
+                    row={row}
+                    disabled={!canEdit || saving === row.row_no}
+                    onChange={(v) => save(row, { outcome: v })}
+                  />
+                  {row.out_edit && <span className="mc-hint">Edited. The rule gave {row.rule_result}.</span>}
+                </div>
+              </div>
+              {!canEdit && (
+                <p className="mc-caption vr-edit-note">
+                  {run.status === "Running"
+                    ? "You can change Class of Trade and Outcome when the checks finish."
+                    : "Your role can view records but not change them. It needs Run or Review/Approve in Validation."}
+                </p>
               )}
             </div>
           </section>
@@ -263,51 +322,7 @@ export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
             </div>
           </section>
 
-          {row.status === "Done" && (
-            <section className="mc-card">
-              <div className="mc-card-head">
-                <div className="mc-card-head-titles">
-                  <S>Class of Trade</S>
-                </div>
-              </div>
-              <div className="mc-card-body">
-                {cot ? (
-                  <CotDecision cot={cot} ctx={ctxCot} outcomes={outcomes.cot} sourceName={sourceName} fieldLabel={fieldLabel} collapsed />
-                ) : (
-                  <p className="mc-caption">Not checked, because no source record was matched for this member.</p>
-                )}
-              </div>
-            </section>
-          )}
-
-          {row.trace?.match && (
-            <section className="mc-card">
-              <div className="mc-card-head">
-                <div className="mc-card-head-titles">
-                  <S>How the decision tree decided</S>
-                </div>
-              </div>
-              <div className="mc-card-body">
-                <details className="vr-route-box">
-                  <summary>Show every step ({plural(row.trace.match.length, "step")})</summary>
-                  <Trace steps={row.trace.match} ctx={ctxMatch} outcomes={outcomes.match} sourceName={sourceName} fieldLabel={fieldLabel} />
-                  <p className="vr-result">
-                    Result: <Outcome outcome={row.match} />
-                  </p>
-                </details>
-                {row.trace.notes?.length > 0 && (
-                  <div>
-                    <b>Notes from the rules</b>
-                    <ul className="vr-list">
-                      {row.trace.notes.map((n) => (
-                        <li key={n}>{n}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
+          <CommentsCard runId={run.run_id} row={row} user={user} idPrefix={idPrefix} heading={S} />
         </div>
 
         <div className="vr-rec-side">
@@ -342,6 +357,7 @@ export default function RecordDetail({ run, row, outcomes, headingLevel = 2 }) {
               )}
             </div>
           </section>
+          <HistoryCard row={row} heading={S} />
         </div>
       </div>
     </div>

@@ -1,39 +1,156 @@
 import { client } from "./api";
 
-export const getCatalog = () => client.get("/business-setup/catalog").then((r) => r.data);
+export const getCatalog = () => {
+  return client
+    .get("/business-setup/catalog")
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const listVersions = () => client.get("/business-setup/versions").then((r) => r.data);
+export const listVersions = () => {
+  return client
+    .get("/business-setup/versions")
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const getTree = (treeType, version) =>
-  client.get(`/business-setup/trees/${treeType}`, { params: { version } }).then((r) => r.data);
+export const getTree = (treeType, version) => {
+  return client
+    .get(`/business-setup/trees/${treeType}`, {
+      params: {
+        version: version
+      }
+    })
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const getCotSettings = (version) =>
-  client.get("/business-setup/cot-settings", { params: { version } }).then((r) => r.data);
+export const getCotSettings = (version) => {
+  return client
+    .get("/business-setup/cot-settings", {
+      params: {
+        version: version
+      }
+    })
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const createDraft = (note) => client.post("/business-setup/draft", { note: note || null }).then((r) => r.data);
+export const createDraft = (note) => {
+  return client
+    .post("/business-setup/draft", {
+      note: note || null
+    })
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const discardDraft = () => client.delete("/business-setup/draft").then((r) => r.data);
+export const discardDraft = () => {
+  return client
+    .delete("/business-setup/draft")
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const saveTree = (treeType, tree) =>
-  client.put(`/business-setup/draft/trees/${treeType}`, tree).then((r) => r.data);
+export const saveTree = (treeType, tree) => {
+  return client
+    .put(`/business-setup/draft/trees/${treeType}`, tree)
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const saveCotSettings = (settings) =>
-  client.put("/business-setup/draft/cot-settings", settings).then((r) => r.data);
+export const saveCotSettings = (settings) => {
+  return client
+    .put("/business-setup/draft/cot-settings", settings)
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const validateDraft = () => client.post("/business-setup/draft/validate").then((r) => r.data);
+export const validateDraft = () => {
+  return client
+    .post("/business-setup/draft/validate")
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const publishDraft = (note) => client.post("/business-setup/publish", { note: note || null }).then((r) => r.data);
+export const publishDraft = (note) => {
+  return client
+    .post("/business-setup/publish", {
+      note: note || null
+    })
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const listFields = () => client.get("/business-setup/fields").then((r) => r.data);
+export const listFields = () => {
+  return client
+    .get("/business-setup/fields")
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const createField = (field) => client.post("/business-setup/fields", field).then((r) => r.data);
+export const createField = (field) => {
+  return client
+    .post("/business-setup/fields", field)
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const updateField = (key, changes) => client.put(`/business-setup/fields/${encodeURIComponent(key)}`, changes).then((r) => r.data);
+export const updateField = (key, changes) => {
+  return client
+    .put(`/business-setup/fields/${encodeURIComponent(key)}`, changes)
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const removeField = (key) => client.delete(`/business-setup/fields/${encodeURIComponent(key)}`).then((r) => r.data);
+export const removeField = (key) => {
+  return client
+    .delete(`/business-setup/fields/${encodeURIComponent(key)}`)
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const listGpos = () => client.get("/business-setup/gpos").then((r) => r.data);
+export const listGpos = () => {
+  return client
+    .get("/business-setup/gpos")
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const getGpoMapping = (gpo) => client.get("/business-setup/mappings", { params: { gpo } }).then((r) => r.data);
+export const getGpoMapping = (gpo) => {
+  return client
+    .get("/business-setup/mappings", {
+      params: {
+        gpo: gpo
+      }
+    })
+    .then((response) => {
+      return response.data;
+    });
+};
 
-export const saveGpoMapping = (gpo, mapping) => client.put("/business-setup/mappings", { gpo, mapping }).then((r) => r.data);
+export const saveGpoMapping = (gpo, mapping) => {
+  return client
+    .put("/business-setup/mappings", {
+      gpo: gpo,
+      mapping: mapping
+    })
+    .then((response) => {
+      return response.data;
+    });
+};

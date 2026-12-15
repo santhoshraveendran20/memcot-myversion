@@ -35,3 +35,191 @@
   background: var(--brand-600);
   transition: width 0.4s ease;
 }
+
+.vr-run-mode {
+  margin-left: auto;
+}
+
+.vr-banner-act {
+  align-items: center;
+}
+
+.vr-banner-act .mc-banner-body {
+  flex: 1;
+}
+
+.vr-stages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+
+.vr-stage.is-next {
+  border-color: var(--brand-600);
+  box-shadow: 0 0 0 3px var(--brand-100);
+}
+
+.vr-stage-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.vr-stage-n {
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.vr-stage-h b {
+  color: var(--heading);
+}
+
+.vr-stage-run {
+  margin-left: auto;
+}
+
+.vr-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vr-runcheck {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+}
+
+.vr-runcheck.is-locked {
+  background: var(--bg);
+}
+
+.vr-check-ic {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--brand-50);
+  color: var(--heading);
+}
+
+.vr-runcheck.is-locked .vr-check-ic {
+  background: var(--bg);
+  color: var(--text-tertiary);
+}
+
+.vr-check-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vr-check-t {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--heading);
+  font-weight: 600;
+}
+
+.vr-check-t .mc-chip {
+  font-weight: 600;
+}
+
+.vr-check-act {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.vr-runcheck .vr-progress {
+  height: 8px;
+  margin-top: 2px;
+}
+
+.vr-run-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vr-preview {
+  max-height: 420px;
+  overflow: auto;
+}
+
+.vr-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.vr-export-row .mc-field {
+  min-width: 240px;
+}
+
+.vr-done-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 24px;
+  text-align: center;
+}
+
+.vr-done-card h2 {
+  margin: 0;
+  color: var(--heading);
+}
+
+.vr-done-card p {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.vr-done-icon {
+  color: var(--text-success);
+}
+
+.vr-done-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.vr-preview .vr-col-name {
+  width: 28%;
+}

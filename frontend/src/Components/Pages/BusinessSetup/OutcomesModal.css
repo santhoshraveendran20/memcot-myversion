@@ -12,7 +12,8 @@
   vertical-align: middle;
 }
 
-.bs-otbl td:first-child .mc-input {
+.bs-otbl td:first-child .mc-input,
+.bs-otbl .mc-dd {
   min-width: 170px;
 }
 

@@ -3,7 +3,7 @@ import AppModal from "../../common/AppModal";
 import FieldError from "../../common/FieldError";
 import HelpButton from "../../common/HelpButton";
 import SingleSelect from "../../Select/SingleSelect";
-import { createUser, updateUser } from "../../../api/userApi";
+import { createUser, updateUser } from "../../../api/usersAccessApi";
 import { isValidEmail } from "../../../utils/validators";
 import { errorStatus, errorText } from "../../../utils/errorText";
 import { notify } from "../../../utils/notify";
