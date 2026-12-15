@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  FileSpreadsheet,
   FileText,
   FilterX,
   LayoutGrid,
@@ -31,9 +30,9 @@ const AllRecords = lazy(() => import("./AllRecords"));
 
 const PAGE_SIZE = 25;
 const VIEWS = [
-  { id: "all", label: "All records", icon: LayoutGrid },
   { id: "table", label: "Table", icon: TableProperties },
   { id: "one", label: "One record", icon: PanelRight },
+  { id: "all", label: "All records", icon: LayoutGrid },
 ];
 
 const recordUrl = (runId, rowNo) => `/batches/${runId}/rows/${rowNo}`;
@@ -100,7 +99,7 @@ export default function BatchData({ run, counts }) {
   const total = grid ? gridTotal ?? 0 : data?.total ?? 0;
   const totalPages = data ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : 1;
   const all = RESULT_FILTERS[0].count(counts);
-  const hasFilters = result !== "all" || q !== "" || (grid ? columnFilters > 0 : !!outcome);
+  const hasFilters = grid ? result !== "all" || columnFilters > 0 : result !== "all" || q !== "" || !!outcome;
 
   const current = view === "one" && data?.page === listPage ? rows[cur % PAGE_SIZE] : null;
   const rowQ = useRow(run.run_id, view === "one" ? current?.row_no : null);
@@ -138,8 +137,7 @@ export default function BatchData({ run, counts }) {
   };
   const exportQuery = () => {
     if (grid) return gridQuery.current;
-    const [kind, id] = outcome.split(":");
-    return { result, q, filters: kind ? { [kind]: id } : {} };
+    return { result, q, filters: outcomeKind ? { [outcomeKind]: outcomeId } : {} };
   };
 
   const download = async (format) => {
@@ -332,6 +330,23 @@ export default function BatchData({ run, counts }) {
     );
   };
 
+  const resultChips = (
+    <div className="vr-filter-group" role="group" aria-label="Filter by result">
+      {results.map((f) => (
+        <button
+          key={f.id}
+          type="button"
+          className={`vr-filter ${result === f.id ? "is-on" : ""}`}
+          aria-pressed={result === f.id}
+          onClick={() => pickResult(f.id)}
+        >
+          {f.label}
+          <span className="vr-filter-count">{f.count(counts).toLocaleString()}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <section className="mc-card">
       <div className="mc-card-head vr-data-head">
@@ -351,91 +366,76 @@ export default function BatchData({ run, counts }) {
               );
             })}
           </div>
-          <button type="button" className="mc-btn mc-btn-secondary mc-btn-sm" disabled={!total || !!exporting} onClick={() => download("xlsx")}>
-            {exporting === "xlsx" ? <Loader2 size={16} className="vr-spin" /> : <FileSpreadsheet size={16} />}
-            {exporting === "xlsx" ? "Preparing…" : "Export to Excel"}
-          </button>
-          <button type="button" className="mc-btn mc-btn-ghost mc-btn-sm" disabled={!total || !!exporting} onClick={() => download("csv")}>
-            {exporting === "csv" ? <Loader2 size={16} className="vr-spin" /> : <FileText size={16} />}
-            {exporting === "csv" ? "Preparing…" : "Export CSV"}
+          <button type="button" className="mc-btn mc-btn-secondary mc-btn-sm" disabled={!total || !!exporting} onClick={() => download("csv")}>
+            {exporting ? <Loader2 size={16} className="vr-spin" /> : <FileText size={16} />}
+            {exporting ? "Preparing…" : "Export (CSV)"}
           </button>
         </div>
       </div>
       <div className="mc-card-body">
-        <form className="vr-toolbar" role="search" aria-label="Find records" onSubmit={(e) => e.preventDefault()}>
-          <div className="mc-field vr-search-field">
-            <label className="mc-sr-only" htmlFor="vd-search">
-              Search records
-            </label>
-            <div className="vr-search">
-              <Search size={16} />
-              <input
-                id="vd-search"
-                className="mc-input"
-                type="search"
-                placeholder="Search name, ID, city…"
-                value={query}
-                maxLength={100}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-          </div>
-          {!grid && (
-          <div className="mc-field">
-            <label className="mc-sr-only" htmlFor="vd-outcome">
-              Outcome
-            </label>
-            <select
-              id="vd-outcome"
-              className="mc-input"
-              value={outcome}
-              onChange={(e) => {
-                setOutcome(e.target.value);
-                reset();
-              }}
-            >
-              <option value="">All outcomes</option>
-              <optgroup label="Decision tree">
-                {counts.match.map((o) => (
-                  <option key={o.id} value={`match:${o.id}`}>
-                    {o.name} ({o.count.toLocaleString()})
-                  </option>
-                ))}
-              </optgroup>
-              {counts.cot.length > 0 && (
-                <optgroup label="Class of Trade">
-                  {counts.cot.map((o) => (
-                    <option key={o.id} value={`cot:${o.id}`}>
-                      {o.name} ({o.count.toLocaleString()})
-                    </option>
-                  ))}
-                </optgroup>
+        {!grid && (
+          <>
+            <form className="vr-toolbar" role="search" aria-label="Find records" onSubmit={(e) => e.preventDefault()}>
+              <div className="mc-field vr-search-field">
+                <label className="mc-sr-only" htmlFor="vd-search">
+                  Search records
+                </label>
+                <div className="vr-search">
+                  <Search size={16} />
+                  <input
+                    id="vd-search"
+                    className="mc-input"
+                    type="search"
+                    placeholder="Search name, ID, city…"
+                    value={query}
+                    maxLength={100}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="mc-field">
+                <label className="mc-sr-only" htmlFor="vd-outcome">
+                  Outcome
+                </label>
+                <select
+                  id="vd-outcome"
+                  className="mc-input"
+                  value={outcome}
+                  onChange={(e) => {
+                    setOutcome(e.target.value);
+                    reset();
+                  }}
+                >
+                  <option value="">All outcomes</option>
+                  <optgroup label="Decision tree">
+                    {counts.match.map((o) => (
+                      <option key={o.id} value={`match:${o.id}`}>
+                        {o.name} ({o.count.toLocaleString()})
+                      </option>
+                    ))}
+                  </optgroup>
+                  {counts.cot.length > 0 && (
+                    <optgroup label="Class of Trade">
+                      {counts.cot.map((o) => (
+                        <option key={o.id} value={`cot:${o.id}`}>
+                          {o.name} ({o.count.toLocaleString()})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              </div>
+              {hasFilters && (
+                <button type="button" className="mc-btn mc-btn-ghost vr-clear" onClick={clearFilters}>
+                  <FilterX size={16} />
+                  Clear filters
+                </button>
               )}
-            </select>
-          </div>
-          )}
-          {hasFilters && (
-            <button type="button" className="mc-btn mc-btn-ghost vr-clear" onClick={clearFilters}>
-              <FilterX size={16} />
-              Clear filters
-            </button>
-          )}
-        </form>
+            </form>
 
-        <div className="vr-filter-group" role="group" aria-label="Filter by result">
-          {results.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              className={`vr-filter ${result === f.id ? "is-on" : ""}`}
-              aria-pressed={result === f.id}
-              onClick={() => pickResult(f.id)}
-            >
-              {f.label}
-              <span className="vr-filter-count">{f.count(counts).toLocaleString()}</span>
-            </button>
-          ))}
-        </div>
+            {resultChips}
+          </>
+        )}
 
         {view === "table" && (
           <p className="mc-caption vr-shown" aria-live="polite">
@@ -452,19 +452,22 @@ export default function BatchData({ run, counts }) {
             <AllRecords
               key={`${run.run_id}-${run.status}`}
               run={run}
+              all={all}
               result={result}
-              q={q}
+              chips={resultChips}
               queryRef={gridQuery}
               resetKey={gridReset}
               onColumnFilters={setColumnFilters}
               onTotal={setGridTotal}
+              onClear={clearFilters}
+              canClear={hasFilters}
             />
           </Suspense>
         )}
         {view === "table" && renderTable()}
         {view === "one" && renderOne()}
 
-        {view !== "one" && (
+        {view === "table" && (
           <p className="mc-caption">
             <b>No action needed</b>: the decision tree accepted it. <b>Needs review</b>: a person must decide; the reason is
             beside it. <b>Changed by the rules</b>: the rules updated a value from the GPO file.

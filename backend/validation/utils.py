@@ -1413,6 +1413,14 @@ TAG_ORDER = (f"CASE WHEN {REVIEW_SQL} THEN 1 WHEN status = 'Done' THEN 2 WHEN st
 SOURCE_STATES = ("Matched", "No match", "Not checked")
 FILE_FIRST = ("city", "state")
 FILTER_MAX = 100
+TEXT_OPS = {"contains": ("LIKE", "%{}%"), "notContains": ("NOT LIKE", "%{}%"), "equals": ("=", "{}"), "notEqual": ("<>", "{}"),
+            "startsWith": ("LIKE", "{}%"), "endsWith": ("LIKE", "%{}"), "blank": ("=", ""), "notBlank": ("<>", "")}
+NUMBER_OPS = {"equals": "=", "notEqual": "<>", "greaterThan": ">", "greaterThanOrEqual": ">=", "lessThan": "<",
+              "lessThanOrEqual": "<="}
+OP_TEXT = {"contains": "contains", "notContains": "does not contain", "equals": "is", "notEqual": "is not",
+           "startsWith": "starts with", "endsWith": "ends with", "blank": "is empty", "notBlank": "is not empty",
+           "greaterThan": "more than", "greaterThanOrEqual": "at least", "lessThan": "less than", "lessThanOrEqual": "at most"}
+NO_VALUE_OPS = ("blank", "notBlank")
 GRID_SELECT = ("row_id, row_no, status, skip_reason, error, input_data, record_data, matched, match_outcome, match_kind, "
                "cot_outcome, cot_kind, cot_value, trace")
 
@@ -1422,7 +1430,16 @@ class RecordQuery(BaseModel):
     desc: bool = False
     result: str = "all"
     q: str | None = None
-    filters: dict[str, str] = Field(default_factory=dict)
+    filters: dict[str, dict] = Field(default_factory=dict)
+
+
+def filter_entry(v):
+    if isinstance(v, (str, int, float)) and not isinstance(v, bool):
+        return {"type": None, "value": str(v)}
+    if isinstance(v, dict) and isinstance(v.get("type"), str) and isinstance(v.get("filter", ""), (str, int, float)) \
+            and not isinstance(v.get("filter"), bool):
+        return {"type": v["type"], "value": str(v.get("filter", ""))}
+    return None
 
 
 def parse_filters(text):
@@ -1432,9 +1449,11 @@ def parse_filters(text):
         data = json.loads(text)
     except ValueError:
         data = None
-    if not isinstance(data, dict) or not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in data.values()):
-        raise HTTPException(422, 'filters must be a JSON object of column and value, such as {"f.city": "Austin"}.')
-    return {str(k): str(v) for k, v in data.items()}
+    out = {str(k): filter_entry(v) for k, v in data.items()} if isinstance(data, dict) else None
+    if out is None or any(v is None for v in out.values()):
+        raise HTTPException(422, 'filters must be a JSON object such as {"f.city": "Austin"} or '
+                                 '{"f.city": {"type": "startsWith", "filter": "Aus"}}.')
+    return out
 
 
 def grid_col(key, label, filt=None, sortable=True, show="always", **extra):
@@ -1467,19 +1486,8 @@ def grid_spec(cur, run):
     names = {k: short_name(s["name"]) for k, s in cat["sources"].items()}
 
     groups = [{"key": "member", "label": "Member", "columns": [
-        grid_col("row_no", "Row", "number"),
-        grid_col("f.name", fields.get("name", {}).get("label", "Customer name"), "text", kind="record", header=mapping.get("name"))]}]
-    outcome = [grid_col("tag", "Result", "set", kind="tag", options=[{"value": t, "label": t} for t in TAG_SQL]),
-               grid_col("rule", "Business rule", sortable=False, kind="rule"),
-               grid_col("cot_value", "Final Class of Trade", "text"),
-               grid_col("match", "Decision tree result", "set", show="open", kind="outcome", options=outcome_options(outs["match"])),
-               grid_col("score", "Rule match %", sortable=False, show="open", kind="score")]
-    if trees["cot"]:
-        outcome.append(grid_col("cot", "Class of Trade result", "set", show="open", kind="outcome", options=outcome_options(outs["cot"])))
-    outcome += [grid_col("why", "Why it needs review", sortable=False, show="open"),
-                grid_col("changes", "Changed by the rules", sortable=False, show="open"),
-                grid_col("reason", "Skipped or error reason", sortable=False, show="open")]
-    groups.append({"key": "outcome", "label": "Outcome", "columns": outcome})
+        grid_col("row_no", "Row", "number", pin="left"),
+        grid_col("f.name", fields.get("name", {}).get("label", "Customer name"), "text", pin="left", header=mapping.get("name"))]}]
     if others:
         groups.append({"key": "file", "label": "GPO input file", "columns": [
             grid_col(f"f.{k}", fields[k]["label"], "text", show="always" if k in first else "open", header=mapping[k]) for k in others]})
@@ -1493,10 +1501,24 @@ def grid_spec(cur, run):
         compare = {f: f"f.{f}" for f in own if f in keys and f != "id"}
         if s.get("file_field") in keys:
             compare["id"] = f"f.{s['file_field']}"
-        columns = [grid_col(f"s.{k}._status", "Result", "set", kind="source", options=[{"value": v, "label": v} for v in SOURCE_STATES])]
+        columns = [grid_col(f"s.{k}._status", f"{names[k]} result", "set", kind="source", options=[{"value": v, "label": v} for v in SOURCE_STATES])]
         columns += [grid_col(f"s.{k}.{f}", label, "text", show="open", compare=compare.get(f)) for f, label in own.items()]
         groups.append({"key": f"s.{k}", "label": s["name"], "columns": columns})
         sources[k] = list(own)
+
+    groups.append({"key": "rule", "label": "Business rule", "columns": [
+        grid_col("rule", "Rule applied", sortable=False, kind="rule"),
+        grid_col("score", "Rule match %", sortable=False, kind="score"),
+        grid_col("match", "Decision tree result", "set", show="open", kind="outcome", options=outcome_options(outs["match"])),
+        grid_col("why", "Why it needs review", sortable=False, show="open"),
+        grid_col("changes", "Changed by the rules", sortable=False, show="open"),
+        grid_col("reason", "Skipped or error reason", sortable=False, show="open")]})
+    cot = [grid_col("cot_value", "Final COT", "text", compare="f.cot" if "cot" in keys else None)]
+    if trees["cot"]:
+        cot.append(grid_col("cot", "Class of Trade result", "set", show="open", kind="outcome", options=outcome_options(outs["cot"])))
+    groups.append({"key": "cot", "label": "Class of Trade", "columns": cot})
+    groups.append({"key": "outcome", "label": "Outcome", "columns": [
+        grid_col("tag", "Result", "set", kind="tag", pin="right", options=[{"value": t, "label": t} for t in TAG_SQL])]})
 
     index = {c["key"]: c for g in groups for c in g["columns"]}
     return groups, {"index": index, "outs": outs, "fields": fields, "keys": keys, "sources": sources, "names": names}
@@ -1537,19 +1559,22 @@ def grid_where(run_id, index, query: RecordQuery):
     if query.q and query.q.strip():
         where.append("(LOWER(CAST(input_data AS CHAR)) LIKE %s OR LOWER(CAST(matched AS CHAR)) LIKE %s)")
         params += [like(query.q)] * 2
-    for key, value in query.filters.items():
+    for key, f in query.filters.items():
         c = index.get(key)
         if not c or not c["filter"]:
             raise HTTPException(422, f"Records can't be filtered by {key}.")
-        value = value.strip()
-        if not value:
+        op, value = f["type"], f["value"].strip()
+        allowed = {"text": TEXT_OPS, "number": NUMBER_OPS, "set": {"equals": None}}[c["filter"]]
+        if op is not None and op not in allowed:
+            raise HTTPException(422, f"The {c['label']} filter can't use {op}.")
+        if not value and op not in NO_VALUE_OPS:
             continue
         if len(value) > FILTER_MAX:
             raise HTTPException(422, f"The {c['label']} filter can have at most {FILTER_MAX} characters.")
         if c["filter"] == "number":
             if not value.isdigit():
                 raise HTTPException(422, f"{c['label']} is a number, such as 12.")
-            where.append("row_no = %s")
+            where.append(f"row_no {NUMBER_OPS[op or 'equals']} %s")
             params.append(int(value))
         elif c["filter"] == "set":
             if value not in {o["value"] for o in c["options"]}:
@@ -1565,8 +1590,12 @@ def grid_where(run_id, index, query: RecordQuery):
                 params += extra
         else:
             expr, extra = value_expr(key)
-            where.append(f"LOWER({expr}) LIKE %s")
-            params += [*extra, like(value)]
+            sign, pattern = TEXT_OPS[op or "contains"]
+            text = value.lower()
+            if "LIKE" in sign:
+                text = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            where.append(f"LOWER({expr}) {sign} %s")
+            params += [*extra, pattern.format(text) if op not in NO_VALUE_OPS else ""]
     return " AND ".join(where), params
 
 
@@ -1650,11 +1679,13 @@ def records_filter_text(g, query: RecordQuery):
     parts = [RESULT_LABELS[query.result]] if query.result != "all" else []
     if query.q and query.q.strip():
         parts.append(f'Search "{query.q.strip()}"')
-    for key, value in query.filters.items():
-        if value.strip():
+    for key, f in query.filters.items():
+        value = f["value"].strip()
+        if value or f["type"] in NO_VALUE_OPS:
             c = g["index"][key]
             shown = next((o["label"] for o in c.get("options") or [] if o["value"] == value), value)
-            parts.append(f"{c['label']}: {shown}")
+            op = f["type"] or ("contains" if c["filter"] == "text" else "equals")
+            parts.append(f"{c['label']} {OP_TEXT[op]}" + (f" {shown}" if op not in NO_VALUE_OPS else ""))
     text = "; ".join(parts) or "None (all records)"
     if query.sort and query.sort != "row_no":
         text += f". Sorted by {g['index'][query.sort]['label']}{' (Z to A)' if query.desc else ''}"
@@ -1676,7 +1707,7 @@ def export_records(run_id, fmt, actor, query: RecordQuery):
             cur.execute(f"SELECT {GRID_SELECT} FROM val_rows WHERE row_id IN ({', '.join(['%s'] * len(part))})", part)
             found = {r["row_id"]: grid_row(r, g) for r in cur.fetchall()}
             lines += [[export_cell(k, found[x], g) for k in keys] for x in part if x in found]
-    plain = ("member", "outcome")
+    plain = ("member", "outcome", "rule")
     head = [c["label"] if grp["key"] in plain else f"{grp['label']} · {c['label']}" for grp in groups for c in grp["columns"]]
     if fmt == "csv":
         return f"batch_{run_id}_records.csv", export_csv(head, lines)
