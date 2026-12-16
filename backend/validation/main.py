@@ -55,6 +55,12 @@ def file_response(name, content, fmt):
     return Response(content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+@router.get("/unfinished")
+def unfinished_batch(user=Depends(utils.validation_runner)):
+    """The signed-in person's latest batch that isn't staged yet, to resume where they left off."""
+    return flow.unfinished(user)
+
+
 @router.get("/gpos")
 def list_gpos(user=Depends(utils.validation_viewer)):
     """GPOs for the upload step: the ones set up in Business setup plus any used on an earlier batch."""

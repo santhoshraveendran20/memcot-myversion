@@ -329,3 +329,11 @@ export const saveGpoMapping = (runId, mapping) => {
       return response.data;
     });
 };
+
+export const getUnfinished = () => {
+  return client
+    .get("/validation/unfinished")
+    .then((response) => {
+      return response.data;
+    });
+};

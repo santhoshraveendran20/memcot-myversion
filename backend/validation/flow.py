@@ -20,7 +20,7 @@ from openpyxl.utils import get_column_letter
 from pydantic import Field
 
 from business_setup.utils import find_version, load_catalog, read_tree
-from validation.utils import (REVIEW_SQL, Body, actor_name, audit, compact, db_cursor, deciding_step, fetch_run, file_fields, flow_row,
+from validation.utils import (REVIEW_SQL, Body, actor_name, audit, compact, db_cursor, deciding_step, ensure_tables, fetch_run, file_fields, flow_row,
                               jload, json_path, outcome_ref, run_outcomes, run_out, set_flow, short_name, start_run,
                               step_score, to_date)
 
@@ -457,6 +457,44 @@ def attach_decision(it, d, names):
 def get_flow(run_id):
     with db_cursor() as cur:
         return build(cur, fetch_run(cur, run_id))
+
+
+STEP_NAMES = ("Upload", "Map columns", "Run checks", "Review", "Stage & export")
+
+# Batches that are still open for their owner. Done and Failed batches count only once they went through
+# this flow (they have a flow row); older batches finished before staging existed.
+UNFINISHED_SQL = """FROM val_runs r LEFT JOIN val_run_flow f ON f.run_id = r.run_id
+    WHERE r.created_by = %s
+      AND (r.status IN ('Uploaded', 'Mapped', 'Running')
+           OR (r.status IN ('Failed', 'Done') AND f.run_id IS NOT NULL AND f.staged_at IS NULL))"""
+
+
+def resume_step(cur, run):
+    """The step a batch stopped at, counted from 0 as the stepper shows it."""
+    if run["status"] == "Uploaded":
+        return 1
+    if run["status"] != "Done":
+        return 2
+    f = build(cur, run)
+    if not f["all_done"]:
+        return 2
+    return 3 if f["review"]["open"] else 4
+
+
+def unfinished(actor):
+    """The person's latest unfinished batch, the step to resume at and how many others are open."""
+    ensure_tables()
+    with db_cursor() as cur:
+        cur.execute(f"SELECT COUNT(*) AS n {UNFINISHED_SQL}", (actor["email"],))
+        count = cur.fetchone()["n"]
+        if not count:
+            return {"count": 0, "run": None}
+        cur.execute(f"SELECT r.* {UNFINISHED_SQL} ORDER BY r.run_id DESC LIMIT 1", (actor["email"],))
+        run = cur.fetchone()
+        step = resume_step(cur, run)
+        cur.execute("SELECT MAX(at) AS at FROM val_audit WHERE run_id = %s", (run["run_id"],))
+        last = cur.fetchone()["at"] or run["created_at"]
+    return {"count": count, "run": run_out(run), "step": step, "step_name": STEP_NAMES[step], "last_at": last}
 
 
 def get_review(run_id):

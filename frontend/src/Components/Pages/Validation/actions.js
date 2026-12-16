@@ -17,6 +17,7 @@ import {
   getRow,
   getRun,
   getRunAudit,
+  getUnfinished,
   listGpos,
   listRows,
   listRuns,
@@ -50,6 +51,15 @@ export const useReview = (runId, enabled = true) =>
   useQuery({ queryKey: ["val-review", runId], queryFn: () => getReview(runId), enabled: !!runId && enabled, staleTime: 0 });
 
 export const useGpoList = () => useQuery({ queryKey: ["val-gpos"], queryFn: listGpos, staleTime: 60 * 1000 });
+
+export const useUnfinished = (enabled) =>
+  useQuery({
+    queryKey: ["val-unfinished"],
+    queryFn: getUnfinished,
+    enabled: enabled,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
 
 export const useRuns = (params) =>
   useQuery({

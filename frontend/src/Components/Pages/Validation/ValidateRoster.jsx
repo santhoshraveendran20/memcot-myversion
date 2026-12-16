@@ -13,7 +13,7 @@ import MapStep from "./MapStep";
 import RunStep from "./RunStep";
 import ReviewStep from "./ReviewStep";
 import StageStep from "./StageStep";
-import { useFields, useFlow, useGpoList, useRun, useRuns } from "./actions";
+import { useFields, useFlow, useGpoList, useRun, useRuns, useUnfinished } from "./actions";
 import { errorStatus } from "../../../utils/errorText";
 import { formatDateTime } from "../../../utils/formatDate";
 import { notify } from "../../../utils/notify";
@@ -79,13 +79,14 @@ export default function ValidateRoster() {
   const [searchParams, setSearchParams] = useSearchParams();
   const runId = Number(searchParams.get("run")) || null;
   const [view, setView] = useState(null);
-  const [hideResume, setHideResume] = useState(false);
+  const [hiddenResume, setHiddenResume] = useState(null);
   const [confirmNew, setConfirmNew] = useState(false);
 
   const runQ = useRun(runId);
   const { data: fields } = useFields();
   const runsQ = useRuns({ page: 1, size: 25 });
   const gposQ = useGpoList();
+  const unfinishedQ = useUnfinished(canRun && !runId);
   const detail = runQ.data;
   const run = detail?.run;
   const flowQ = useFlow(runId, run?.status);
@@ -106,13 +107,14 @@ export default function ValidateRoster() {
   }, [run, detail]);
 
   const gpos = gposQ.data || (runsQ.data?.gpos || []).map((name) => ({ name, has_mapping: false }));
-  const unfinished = (runsQ.data?.runs || []).find(
-    (r) => r.created_by === user?.email && ["Uploaded", "Mapped", "Running"].includes(r.status),
-  );
+  const resume = unfinishedQ.data?.run ? unfinishedQ.data : null;
+  const unfinished = resume?.run;
+  const showResume = !runId && canRun && !!unfinished && hiddenResume !== unfinished.run_id;
 
-  const openRun = (id) => {
-    setView(null);
+  const openRun = (id, nextView = null) => {
+    setView(nextView);
     queryClient.invalidateQueries({ queryKey: ["val-runs"] });
+    queryClient.invalidateQueries({ queryKey: ["val-unfinished"] });
     setSearchParams(id ? { run: String(id) } : {});
   };
 
@@ -122,6 +124,7 @@ export default function ValidateRoster() {
     queryClient.invalidateQueries({ queryKey: ["val-rows", runId] });
     queryClient.invalidateQueries({ queryKey: ["val-flow", runId] });
     queryClient.invalidateQueries({ queryKey: ["val-review", runId] });
+    queryClient.invalidateQueries({ queryKey: ["val-unfinished"] });
   };
 
   let step = runId ? stepOf(run?.status) : 0;
@@ -259,33 +262,54 @@ export default function ValidateRoster() {
           )}
         </div>
 
-        {!runId && canRun && unfinished && !hideResume && (
+        {showResume && (
           <section className="vr-resume" aria-labelledby="vr-resume-title">
             <span className="vr-resume-icon">
               <Bookmark size={18} />
             </span>
             <div className="vr-resume-text">
               <b id="vr-resume-title">
-                You have an unfinished batch <HelpButton topic="resume" />
+                You have {resume.count > 1 ? `${resume.count} unfinished batches` : "an unfinished batch"} <HelpButton topic="resume" />
               </b>
               <span>
-                Batch {unfinished.run_id} · {unfinished.file_name} · {plural(unfinished.total_rows, "record")} · stopped at
-                step {stepOf(unfinished.status) + 1}, {STEPS[stepOf(unfinished.status)]}
+                Batch {unfinished.run_id} · {unfinished.file_name} · {plural(unfinished.total_rows, "record")} ·{" "}
+                {unfinished.status === "Running"
+                  ? `checks are still running at step ${resume.step + 1}, ${resume.step_name}`
+                  : unfinished.status === "Failed"
+                    ? `checks stopped at step ${resume.step + 1}, ${resume.step_name}`
+                    : `stopped at step ${resume.step + 1}, ${resume.step_name}`}
               </span>
-              <span className="mc-caption">Uploaded {formatDateTime(unfinished.created_at)}</span>
+              <span className="mc-caption">
+                Uploaded {formatDateTime(unfinished.created_at)}
+                {resume.last_at && formatDateTime(resume.last_at) !== formatDateTime(unfinished.created_at)
+                  ? ` · Last saved ${formatDateTime(resume.last_at)}`
+                  : ""}
+                {resume.count > 1 && (
+                  <>
+                    {" · "}
+                    <Link to="/batches">
+                      {plural(resume.count - 1, "other unfinished batch", "other unfinished batches")} in Validation history
+                    </Link>
+                  </>
+                )}
+              </span>
             </div>
             <div className="vr-resume-actions">
               <button
                 type="button"
                 className="mc-btn mc-btn-secondary"
                 onClick={() => {
-                  setHideResume(true);
-                  notify.info(`Batch ${unfinished.run_id} is saved`, "Resume it any time from Validation history.");
+                  setHiddenResume(unfinished.run_id);
+                  notify.info(`Batch ${unfinished.run_id} is saved`, "It shows here again next time you open Ad hoc validation.");
                 }}
               >
                 Not now
               </button>
-              <button type="button" className="mc-btn mc-btn-primary" onClick={() => openRun(unfinished.run_id)}>
+              <button
+                type="button"
+                className="mc-btn mc-btn-primary"
+                onClick={() => openRun(unfinished.run_id, resume.step === 4 ? "stage" : null)}
+              >
                 <Play size={18} />
                 Resume batch {unfinished.run_id}
               </button>

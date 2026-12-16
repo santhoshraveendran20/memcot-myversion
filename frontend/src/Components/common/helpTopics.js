@@ -25,7 +25,7 @@ export const HELP_TOPICS = {
   },
   resume: {
     title: "Unfinished batch",
-    text: "MemCOT saves your progress after every step. Resume opens the batch exactly where you stopped. Finished batches open read-only from Validation history.",
+    text: "MemCOT saves your progress after every step. A batch stays unfinished until you stage it, and the latest one you uploaded shows here each time you open Ad hoc validation. Resume opens it exactly where you stopped.",
   },
   gpo: {
     title: "GPO",
