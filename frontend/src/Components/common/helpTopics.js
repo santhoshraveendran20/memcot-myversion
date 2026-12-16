@@ -33,7 +33,7 @@ export const HELP_TOPICS = {
   },
   modeAll: {
     title: "Validate all",
-    text: "Runs every check in order (Model N, then HIN, DEA and 340B, then Class of Trade and the relationship checks) without stopping between them. It pauses only when a record needs your decision.",
+    text: "Runs every check in order (Model N, then HIN, DEA and 340B, then Class of Trade) without stopping between them. It pauses only when a record needs your decision.",
   },
   modeStep: {
     title: "Step by step",
@@ -41,7 +41,7 @@ export const HELP_TOPICS = {
   },
   order: {
     title: "Check order",
-    text: "Model N runs first. HIN, DEA and 340B then run at the same time, because none of them needs the others. Class of Trade runs next because it compares their answers, then the relationship checks. If you run a check again, the checks after it run again too.",
+    text: "Model N runs first. HIN, DEA and 340B then run at the same time, because none of them needs the others. Class of Trade runs last because it compares their answers. If you run a check again, the checks after it run again too.",
   },
   rodb: {
     title: "Member check (Model N)",

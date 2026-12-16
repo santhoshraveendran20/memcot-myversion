@@ -39,7 +39,7 @@ const STEPS = [
   {
     icon: ListChecks,
     title: "Run checks in order",
-    text: "Model N, HIN, DEA, 340B and Class of Trade, then the relationship checks.",
+    text: "Model N, then HIN, DEA and 340B, then Class of Trade.",
   },
   {
     icon: FileCheck2,

@@ -172,6 +172,8 @@ export default function RunStep({ detail, flow, canRun, onChanged, onEditMapping
     )
   ) : failed ? (
     "A check failed. Retry it to continue."
+  ) : !run.ready_rows && run.status === "Mapped" ? (
+    `All ${plural(run.skipped_rows, "row")} are missing required values, so there is nothing to check yet. Change the mapping or upload a corrected file.`
   ) : step ? (
     "Run each stage in order."
   ) : (
@@ -376,7 +378,7 @@ export default function RunStep({ detail, flow, canRun, onChanged, onEditMapping
         )}
         <span className="mc-caption vr-foot-start vr-run-foot">{footText}</span>
         {canRun && !step && !allDone && !running && !failed && stages.length > 0 && (
-          <button type="button" className="mc-btn mc-btn-primary" disabled={!!busy || !run.ready_rows} onClick={() => start([], "all")}>
+          <button type="button" className="mc-btn mc-btn-primary" disabled={!!busy} onClick={() => start([], "all")}>
             {busy === "all" ? <Loader2 size={18} className="vr-spin" /> : <Play size={18} />}
             {anyDone ? "Run remaining checks" : "Run all checks"}
           </button>

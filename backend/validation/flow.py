@@ -29,6 +29,8 @@ CHECK_NAMES = {"rodb": "Member check (Model N)", "hin": "HIN check", "dea": "DEA
                "cot": "Class of Trade", "cyclic": "Cyclic links", "parent": "Single parent", "dates": "Link dates"}
 ID_LABELS = {"rodb": "Customer ID", "hin": "HIN", "dea": "DEA", "b340": "340B ID"}
 REL_CHECKS = ("cyclic", "parent", "dates")
+# The relationship checks are not built yet: keep their stage out of the flow until they are.
+REL_CHECKS_ON = False
 # File values shown next to the source records in the review's Details.
 INPUT_SHOWN = ("cid", "hin", "dea", "b340", "name", "street", "city", "state", "zip", "cot")
 COMMENT_MIN = 10
@@ -77,7 +79,7 @@ def flow_stages(cur, run, cat=None):
     used = {n["src"] for n in ((trees["match"] or {}).get("nodes") or {}).values() if n.get("type") == "rule" and n.get("src")}
     sources = [k for k in cat["sources"] if k in used]
     stages = [(STAGE_NAMES[0], [k for k in sources if k == "rodb"]), (STAGE_NAMES[1], [k for k in sources if k != "rodb"]),
-              (STAGE_NAMES[2], ["cot"] if trees["cot"] else []), (STAGE_NAMES[3], list(REL_CHECKS))]
+              (STAGE_NAMES[2], ["cot"] if trees["cot"] else []), (STAGE_NAMES[3], list(REL_CHECKS) if REL_CHECKS_ON else [])]
     return [(name, keys) for name, keys in stages if keys]
 
 
@@ -381,9 +383,10 @@ def build(cur, run, want_items=False):
     items, links = [], []
     if done:
         items = engine_items(cur, run, cat, names, keys)
-        links = file_links(cur, run["run_id"])
-        rel = relationship_items(links)
-        items += [it for k in REL_CHECKS for it in rel[k]]
+        if REL_CHECKS_ON:
+            links = file_links(cur, run["run_id"])
+            rel = relationship_items(links)
+            items += [it for k in REL_CHECKS for it in rel[k]]
     shown = [it for it in items if check_status(run, it["check"], ran, 1) in ("Done", "Needs review")]
     decisions = load_decisions(cur, run["run_id"])
     for it in shown:
